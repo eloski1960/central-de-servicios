@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Central de Servicios</title>
+<meta name="claude:search" content="Landing page de prueba de Central de Servicios, una plataforma de servicios para el hogar, personales y para mascotas. La persona cuenta su problema, responde unas preguntas con opciones y ve una orden de trabajo con el valor estimado de mano de obra. Diseño en azul noche y naranja con un logo de lazo infinito con los servicios agrupados en hogar, personales y mascotas, cómo funciona, pago protegido, sección para profesionales y preguntas frecuentes.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;0,900;1,700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday service, confiable y directo, de barrio
+   IDEA la orden de trabajo de un taller: un ticket que se completa mientras contás el problema
+   PICTURE el asistente funcionando con la orden de trabajo al lado, que se llena y muestra el precio
+   COLOUR azul de marca de fondo, blanco, naranja de marca para acciones y el precio
+   TYPE Montserrat 800 para títulos + Open Sans para texto (guía de marca)
+   LAYOUT laptop: título arriba, asistente y orden lado a lado; teléfono: título, asistente, orden */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1526);--ink:light-dark(#0A1A45,#e8eefb);--soft:light-dark(#4A5677,#a9b6cf);--blue:#0A1A45;--blue-d:light-dark(#123A7A,#0a2560);--orange:#FF7A00;--card:light-dark(#ffffff,#13203a);--line:light-dark(#D9E0EC,#26365a);--tint:light-dark(#F3F6FB,#101c33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Open Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Montserrat",system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,4vw,40px)}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:10px;border:0;background:var(--orange);color:#0A1A45;font:700 16px "Montserrat",sans-serif;cursor:pointer;text-decoration:none}
+.btn:hover{filter:brightness(1.06)}.btn:focus-visible,button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.sample{font-size:13px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.test{background:var(--orange);color:#0A1A45;font-size:14px;text-align:center;padding:6px 16px;font-weight:600}
+nav{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff;padding:10px max(5vw,16px)}
+nav .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;margin-right:auto}
+.logo b{font-family:"Montserrat",sans-serif;font-weight:800;font-size:17px;line-height:1;letter-spacing:-.01em}
+.logo small{display:block;font-size:12px;font-weight:700;font-style:italic;font-family:"Montserrat",sans-serif;color:#FFA21F}
+.links{display:flex;gap:18px;flex-wrap:wrap}
+.links a{color:#fff;text-decoration:none;font-weight:700;font-size:15px;font-family:"Montserrat",sans-serif}
+.links a:hover{text-decoration:underline}
+@media(max-width:760px){.links{display:none}}
+</style>
+<div class="test">Versión de prueba: los pedidos y registros no se envían a nadie.</div>
+<nav><div class="wrap">
+  <a class="logo" href="#inicio" aria-label="Central de Servicios, inicio">
+    <svg width="58" height="32" viewBox="7 26 86 48" aria-hidden="true" style="color:#fff"><path d="M50.00,50.00 L50.02,50.87 L50.08,51.74 L50.17,52.61 L50.30,53.47 L50.47,54.33 L50.68,55.18 L50.93,56.01 L51.21,56.84 L51.52,57.65 L51.87,58.45 L52.26,59.23 L52.68,60.00 L53.13,60.75 L53.62,61.47 L54.13,62.18 L54.68,62.86 L55.25,63.51 L55.86,64.14 L56.49,64.75 L57.14,65.32 L57.82,65.87 L58.53,66.38 L59.25,66.87 L60.00,67.32 L60.77,67.74 L61.55,68.13 L62.35,68.48 L63.16,68.79 L63.99,69.07 L64.82,69.32 L65.67,69.53 L66.53,69.70 L67.39,69.83 L68.26,69.92 L69.13,69.98 L70.00,70.00 L70.87,69.98 L71.74,69.92 L72.61,69.83 L73.47,69.70 L74.33,69.53 L75.18,69.32 L76.01,69.07 L76.84,68.79 L77.65,68.48 L78.45,68.13 L79.23,67.74 L80.00,67.32 L80.75,66.87 L81.47,66.38" fill="none" stroke="#FF7A00" stroke-width="7" stroke-linecap="round"/><path d="M18.53,33.62 L19.25,33.13 L20.00,32.68 L20.77,32.26 L21.55,31.87 L22.35,31.52 L23.16,31.21 L23.99,30.93 L24.82,30.68 L25.67,30.47 L26.53,30.30 L27.39,30.17 L28.26,30.08 L29.13,30.02 L30.00,30.00 L30.87,30.02 L31.74,30.08 L32.61,30.17 L33.47,30.30 L34.33,30.47 L35.18,30.68 L36.01,30.93 L36.84,31.21 L37.65,31.52 L38.45,31.87 L39.23,32.26 L40.00,32.68 L40.75,33.13 L41.47,33.62 L42.18,34.13 L42.86,34.68 L43.51,35.25 L44.14,35.86 L44.75,36.49 L45.32,37.14 L45.87,37.82 L46.38,38.53 L46.87,39.25 L47.32,40.00 L47.74,40.77 L48.13,41.55 L48.48,42.35 L48.79,43.16 L49.07,43.99 L49.32,44.82 L49.53,45.67 L49.70,46.53 L49.83,47.39 L49.92,48.26 L49.98,49.13 L50.00,50.00" fill="none" stroke="#FF7A00" stroke-width="7" stroke-linecap="round"/><path d="M81.47,66.38 L82.30,65.77 L83.09,65.12 L83.85,64.43 L84.57,63.70 L85.25,62.94 L85.89,62.14 L86.49,61.31 L87.05,60.45 L87.57,59.56 L88.03,58.65 L88.45,57.71 L88.82,56.76 L89.15,55.78 L89.42,54.80 L89.64,53.79 L89.81,52.78 L89.92,51.76 L89.99,50.74 L90.00,49.72 L89.96,48.69 L89.86,47.67 L89.72,46.66 L89.52,45.65 L89.27,44.66 L88.97,43.67 L88.62,42.71 L88.23,41.77 L87.78,40.84 L87.29,39.94 L86.75,39.07 L86.17,38.23 L85.54,37.41 L84.88,36.63 L84.17,35.89 L83.43,35.18 L82.65,34.51 L81.84,33.88 L81.00,33.30 L80.13,32.76 L79.23,32.26 L78.31,31.81 L77.37,31.41 L76.41,31.05 L75.43,30.75 L74.44,30.50 L73.43,30.30 L72.42,30.15 L71.40,30.05 L70.37,30.00 L69.35,30.01 L68.32,30.07 L67.30,30.18 L66.29,30.35 L65.29,30.56 L64.30,30.83 L63.32,31.15 L62.37,31.51 L61.43,31.93 L60.51,32.39 L59.62,32.90 L58.76,33.46 L57.93,34.05 L57.13,34.69 L56.36,35.37 L55.63,36.09 L54.93,36.85 L54.28,37.64 L53.67,38.46 L53.10,39.31 L52.57,40.19 L52.09,41.10 L51.66,42.03 L51.27,42.98 L50.94,43.94 L50.65,44.93 L50.42,45.93 L50.24,46.94 L50.11,47.95 L50.03,48.98 L50.00,50.00 L49.97,51.02 L49.89,52.05 L49.76,53.06 L49.58,54.07 L49.35,55.07 L49.06,56.06 L48.73,57.02 L48.34,57.97 L47.91,58.90 L47.43,59.81 L46.90,60.69 L46.33,61.54 L45.72,62.36 L45.07,63.15 L44.37,63.91 L43.64,64.63 L42.87,65.31 L42.07,65.95 L41.24,66.54 L40.38,67.10 L39.49,67.61 L38.57,68.07 L37.63,68.49 L36.68,68.85 L35.70,69.17 L34.71,69.44 L33.71,69.65 L32.70,69.82 L31.68,69.93 L30.65,69.99 L29.63,70.00 L28.60,69.95 L27.58,69.85 L26.57,69.70 L25.56,69.50 L24.57,69.25 L23.59,68.95 L22.63,68.59 L21.69,68.19 L20.77,67.74 L19.87,67.24 L19.00,66.70 L18.16,66.12 L17.35,65.49 L16.57,64.82 L15.83,64.11 L15.12,63.37 L14.46,62.59 L13.83,61.77 L13.25,60.93 L12.71,60.06 L12.22,59.16 L11.77,58.23 L11.38,57.29 L11.03,56.33 L10.73,55.34 L10.48,54.35 L10.28,53.34 L10.14,52.33 L10.04,51.31 L10.00,50.28 L10.01,49.26 L10.08,48.24 L10.19,47.22 L10.36,46.21 L10.58,45.20 L10.85,44.22 L11.18,43.24 L11.55,42.29 L11.97,41.35 L12.43,40.44 L12.95,39.55 L13.51,38.69 L14.11,37.86 L14.75,37.06 L15.43,36.30 L16.15,35.57 L16.91,34.88 L17.70,34.23 L18.53,33.62" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>
+    <span><b>CENTRAL DE SERVICIOS</b><small>Todo en un solo lugar</small></span>
+  </a>
+  <div class="links"><a href="#como">Cómo funciona</a><a href="#rubros">Servicios</a><a href="#pago">Pago protegido</a><a href="#pros">Para profesionales</a><a href="#faq">Preguntas</a></div>
+  <a class="btn" href="#inicio">Contá tu problema</a>
+</div></nav>
+
+<style>
+.hero{background:var(--blue);color:#fff;position:relative}
+.hero h1{font-size:clamp(34px,5vw,52px);max-width:16ch}
+.hero p.lead{font-size:18px;max-width:58ch;margin:14px 0 26px;color:#dbe6ff}
+.hero h1 em{font-style:normal;color:#FFA21F}
+.demo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:20px;align-items:stretch}
+@media(max-width:820px){.demo{grid-template-columns:minmax(0,1fr)}}
+.chat{background:var(--card);color:var(--ink);border-radius:16px;padding:22px;box-shadow:0 2px 0 var(--blue-d);display:flex;flex-direction:column;gap:14px}
+.chat label{font-weight:700;font-size:18px}
+.ask{display:flex;gap:10px;flex-wrap:wrap}
+.ask textarea{flex:1 1 260px;min-height:64px;font:16px/1.4 "Open Sans",sans-serif;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.msgs{display:flex;flex-direction:column;gap:12px}
+.q{background:var(--tint);border-radius:12px;padding:12px 14px}
+.q p{margin:0 0 8px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Open Sans",sans-serif;cursor:pointer}
+.chip:hover{border-color:var(--blue)}.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.alert{background:#fde8e6;color:#7a1206;border-radius:12px;padding:14px;font-weight:600}
+.alert a{color:#7a1206}
+.ticket{background:#fffaf2;color:#1b1407;border-radius:6px;padding:22px 22px 18px;position:relative;font-size:15px;box-shadow:0 2px 0 var(--blue-d)}
+.ticket::before,.ticket::after{content:"";position:absolute;left:-1px;right:-1px;height:10px;background:radial-gradient(circle at 7px 0,var(--blue) 6px,transparent 6.5px) 0 0/14px 10px repeat-x}
+.ticket::before{top:-1px}.ticket::after{bottom:-1px;transform:scaleY(-1)}
+.ticket h3{font-size:20px;display:flex;justify-content:space-between;gap:10px;align-items:baseline;border-bottom:2px solid #1b1407;padding-bottom:8px}
+.ticket h3 span{font-size:13px;font-weight:600;font-family:"Open Sans",sans-serif;white-space:nowrap}
+.ticket dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:12px 0}
+.ticket dt{color:#6b5a3c}.ticket dd{margin:0;font-weight:600;border-bottom:1px dotted #c9b893;min-height:1.5em}
+.price{border-top:2px solid #1b1407;padding-top:10px;display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap}
+.price b{font-size:clamp(34px,5vw,46px);font-family:"Montserrat",sans-serif;font-weight:900;letter-spacing:-.02em;color:#B54A00;white-space:nowrap;line-height:1}
+.price small{display:block;color:#6b5a3c;font-size:13px;max-width:22ch}
+.stamp{position:absolute;right:18px;top:64px;border:3px solid #B54A00;color:#B54A00;font-family:"Montserrat",sans-serif;font-weight:800;padding:2px 10px;transform:rotate(-8deg);border-radius:6px;opacity:0;transition:opacity .3s}
+.ticket.done .stamp{opacity:.9}
+form.pub{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:4px}
+form.pub input{min-height:44px;font:16px "Open Sans",sans-serif;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.note{font-size:14px;color:var(--soft);margin:0}
+.ok{background:#e4f5e9;color:#0f4a22;border-radius:12px;padding:14px;font-weight:600}
+</style>
+<header class="hero band" id="inicio"><div class="wrap">
+  <h1>Contá qué necesitás y sabé <em>cuánto cuesta</em> antes de que alguien toque el timbre</h1>
+  <p class="lead">Describís el problema, respondés unas preguntas y ves el valor de la mano de obra. Profesionales verificados de tu zona aceptan ese precio y te contactan. Pagás a Central y el dinero queda retenido hasta que el trabajo esté terminado.</p>
+  <div class="demo">
+    <section class="chat" aria-label="Asistente para armar el pedido">
+      <label for="prob">¿Qué necesitás resolver?</label>
+      <div class="ask">
+        <textarea id="prob" placeholder="Ej.: tengo una pérdida de agua bajo la pileta de la cocina">Tengo una pérdida de agua bajo la pileta de la cocina</textarea>
+        <button class="btn" id="go" type="button">Empezar</button>
+      </div>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <p class="sample">Ejemplo cargado para probar. Los precios usan la regla de prueba: $25.000 por hora (no especializada) y $35.000 por hora (especializada), mínimo 1 hora.</p>
+    </section>
+    <aside class="ticket" id="ticket" aria-label="Orden de trabajo">
+      <h3>Orden de trabajo <span id="tnum">N.º 0001</span></h3>
+      <div class="stamp">LISTA</div>
+      <dl id="tdl"></dl>
+      <div class="price"><div><small>Valor estimado de mano de obra. Materiales aparte.</small></div><b id="tprice">$ —</b></div>
+    </aside>
+  </div>
+</div></header>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:28px;counter-reset:s}
+@media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.steps{grid-template-columns:minmax(0,1fr)}}
+.step svg{width:100%;height:110px;display:block;margin-bottom:12px}
+.step h3{font-size:20px;margin-bottom:6px}.step p{margin:0;color:var(--soft)}
+</style>
+<section class="band" id="como"><div class="wrap">
+  <h2>Cuatro pasos, sin registrarte</h2>
+  <div class="steps">
+    <div class="step"><svg viewBox="0 0 200 110" aria-hidden="true"><rect x="20" y="18" width="160" height="74" rx="14" fill="#0A1A45"/><rect x="36" y="36" width="96" height="10" rx="5" fill="#fff"/><rect x="36" y="56" width="64" height="10" rx="5" fill="#D9E0EC"/><path d="M50 92l-8 16 24-16z" fill="#0A1A45"/></svg><h3>Contás el problema</h3><p>Con tus palabras. Si querés, sumás fotos.</p></div>
+    <div class="step"><svg viewBox="0 0 200 110" aria-hidden="true"><rect x="14" y="24" width="56" height="30" rx="15" fill="#0A1A45"/><rect x="78" y="24" width="72" height="30" rx="15" fill="none" stroke="#0A1A45" stroke-width="4"/><rect x="40" y="64" width="84" height="30" rx="15" fill="none" stroke="#0A1A45" stroke-width="4"/><rect x="132" y="64" width="54" height="30" rx="15" fill="#ff7a1a"/></svg><h3>Respondés unas preguntas</h3><p>De 3 a 6, con opciones para tocar.</p></div>
+    <div class="step"><svg viewBox="0 0 200 110" aria-hidden="true"><rect x="40" y="10" width="120" height="92" rx="4" fill="#fffaf2" stroke="#1b1407" stroke-width="3"/><path d="M54 32h92M54 48h70M54 64h80" stroke="#c9b893" stroke-width="4"/><text x="100" y="92" text-anchor="middle" font-weight="800" font-size="20" fill="#B54A00" font-family="Montserrat">$50.000</text></svg><h3>Ves el precio</h3><p>Valor estimado de mano de obra, antes de publicar.</p></div>
+    <div class="step"><svg viewBox="0 0 200 110" aria-hidden="true"><circle cx="62" cy="44" r="22" fill="#0A1A45"/><path d="M26 104c4-26 22-36 36-36s32 10 36 36z" fill="#0A1A45"/><circle cx="142" cy="52" r="26" fill="#ff7a1a"/><path d="M130 52l9 9 16-18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Te contactan</h3><p>Elegís al profesional, pagás y coordinan.</p></div>
+  </div>
+</div></section>
+
+<style>
+.rub{background:var(--tint)}
+.grp{margin-top:32px}
+.grp>h3{font-size:24px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--blue);padding-bottom:8px}
+.grp>h3 small{font-size:15px;font-weight:500;font-family:"Open Sans",sans-serif;color:var(--soft);letter-spacing:0}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-top:16px}
+@media(max-width:600px){.rgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.r.soon{background:transparent;border-style:dashed}
+.r.soon h3{color:var(--soft)}
+.r{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.r svg{width:52px;height:52px}
+.r h3{font-size:18px}.r p{margin:0;font-size:15px;color:var(--soft)}
+.tag{align-self:flex-start;font-size:13px;font-weight:700;padding:2px 10px;border-radius:12px;background:color-mix(in srgb,var(--orange) 20%,transparent);color:light-dark(#8a3a00,#ffb27a)}
+</style>
+<section class="band rub" id="rubros"><div class="wrap">
+  <h2>Todo en un solo lugar: tres grupos de servicios</h2>
+  <div id="groups"></div>
+  <p class="note" style="margin-top:16px">Gas, electricidad, aire acondicionado y enfermería los hacen solo profesionales con matrícula o habilitación.</p>
+</div></section>
+
+<style>
+.pay{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:36px;align-items:center}
+@media(max-width:820px){.pay{grid-template-columns:minmax(0,1fr)}}
+.pay p{color:var(--soft);max-width:60ch}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.2fr) auto minmax(0,1fr);align-items:center;gap:8px}
+.node{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px 12px;text-align:center;font-weight:700}
+.node small{display:block;font-weight:500;color:var(--soft);font-size:13px}
+.node.c{background:var(--blue);border-color:var(--blue);color:#fff}.node.c small{color:#dbe6ff}
+.arrow{color:var(--orange);font-size:28px;font-weight:800}
+@media(max-width:520px){.flow{grid-template-columns:minmax(0,1fr)}.arrow{transform:rotate(90deg);justify-self:center}}
+</style>
+<section class="band" id="pago"><div class="wrap pay">
+  <div>
+    <h2>Tu pago queda guardado hasta que el trabajo esté hecho</h2>
+    <p>Pagás a Central de Servicios con tarjeta, transferencia o billetera virtual. El dinero queda retenido y se libera al profesional recién cuando confirmás "Trabajo terminado". Si hay un reclamo, sigue retenido hasta resolverlo.</p>
+    <p>El teléfono del profesional aparece cuando pagás, y todo queda registrado en el chat del pedido.</p>
+  </div>
+  <div class="flow" aria-label="Recorrido del pago">
+    <div class="node">Vos<small>pagás el valor</small></div><span class="arrow">→</span>
+    <div class="node c">Central<small>retiene el pago mientras se hace el trabajo</small></div><span class="arrow">→</span>
+    <div class="node">Profesional<small>cobra al terminar, menos la comisión</small></div>
+  </div>
+</div></section>
+
+<style>
+.pros{background:var(--blue);color:#fff}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:start}
+@media(max-width:820px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.pros ul{padding-left:20px;margin:16px 0 0;color:#dbe6ff}.pros li{margin-bottom:8px}
+.reg{background:var(--card);color:var(--ink);border-radius:16px;padding:22px;display:grid;gap:10px}
+.reg label{font-weight:600;font-size:15px;display:grid;gap:4px}
+.reg input,.reg select{min-height:44px;font:16px "Open Sans",sans-serif;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+</style>
+<section class="band pros" id="pros"><div class="wrap pgrid">
+  <div>
+    <h2>¿Sos profesional? Recibí trabajos de tu zona con el precio ya acordado</h2>
+    <ul>
+      <li>Te registrás una vez con tus rubros, zonas y horarios.</li>
+      <li>Te llegan pedidos por WhatsApp con resumen, fotos, barrio y valor.</li>
+      <li>Si aceptás el valor, el cliente ve tu ficha y te elige.</li>
+      <li>Cobrás por transferencia cuando el cliente confirma el trabajo.</li>
+    </ul>
+  </div>
+  <form class="reg" id="reg">
+    <label>Nombre y apellido<input id="rn" required autocomplete="name"></label>
+    <label>WhatsApp<input id="rt" required inputmode="tel" autocomplete="tel"></label>
+    <label>Rubro principal<select id="rr"></select></label>
+    <label>Zona donde trabajás<input id="rz" placeholder="Ej.: Caballito, Flores, Almagro"></label>
+    <button class="btn" type="submit">Quiero registrarme</button>
+    <p class="note">Después vamos a pedirte DNI, matrícula si corresponde y datos de cobro.</p>
+    <div id="regok"></div>
+  </form>
+</div></section>
+
+<style>
+.faq details{border-bottom:1px solid var(--line);padding:14px 0}
+.faq summary{font-weight:700;font-size:18px;cursor:pointer;min-height:32px}
+.faq details p{color:var(--soft);margin:8px 0 0;max-width:70ch}
+.faq .wrap{max-width:860px}
+</style>
+<section class="band faq" id="faq"><div class="wrap">
+  <h2 style="margin-bottom:12px">Preguntas frecuentes</h2>
+  <details open><summary>¿El precio incluye materiales?</summary><p>No. El valor es de mano de obra. El profesional te dice qué materiales hacen falta y los pagás aparte.</p></details>
+  <details><summary>¿Y si el trabajo resulta más grande?</summary><p>El profesional propone un nuevo valor desde la plataforma. Si lo aceptás, pagás la diferencia; si no, pagás solo la visita de diagnóstico.</p></details>
+  <details><summary>¿Qué pasa si nadie acepta mi pedido?</summary><p>Te avisamos y te ofrecemos una visita de diagnóstico con precio fijo.</p></details>
+  <details><summary>¿Puedo cancelar?</summary><p>Sí. Si cancelás antes de la visita te devolvemos el dinero. Si el profesional no se presenta, te devolvemos todo y te asignamos otro.</p></details>
+  <details><summary>¿Tengo que crear una cuenta?</summary><p>No. Para publicar el pedido dejás nombre, WhatsApp y email, y te llega un link para seguirlo.</p></details>
+</div></section>
+
+<style>
+footer{background:var(--blue);color:#dbe6ff;border-top:3px solid var(--orange)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center}
+footer b{color:#fff;font-family:"Montserrat",sans-serif}
+</style>
+<footer class="band"><div class="wrap">
+  <div style="display:flex;align-items:center;gap:14px"><svg width="72" height="40" viewBox="7 26 86 48" aria-hidden="true" style="color:#fff;flex:none"><defs><linearGradient id="gor" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7A00"/><stop offset="1" stop-color="#FFA21F"/></linearGradient></defs><path d="M49.80,50.00 L49.58,50.89 L49.53,51.79 L49.54,52.69 L49.60,53.60 L49.72,54.50 L49.88,55.39 L50.08,56.28 L50.33,57.16 L50.62,58.03 L50.95,58.88 L51.32,59.72 L51.73,60.55 L52.18,61.35 L52.67,62.13 L53.20,62.89 L53.76,63.63 L54.35,64.34 L54.98,65.02 L55.64,65.67 L56.33,66.29 L57.05,66.88 L57.79,67.44 L58.56,67.96 L59.35,68.45 L60.16,68.89 L61.00,69.30 L61.85,69.67 L62.72,70.01 L63.60,70.30 L64.49,70.55 L65.40,70.75 L66.31,70.92 L67.23,71.04 L68.15,71.12 L69.08,71.16 L70.00,71.15 L70.92,71.10 L71.84,71.01 L72.75,70.88 L73.65,70.70 L74.54,70.48 L75.42,70.22 L76.28,69.92 L77.13,69.58 L77.95,69.20 L78.75,68.77 L79.53,68.31 L80.28,67.80 L80.98,67.24 L81.58,66.55 L81.36,66.22 L80.51,66.50 L79.72,66.84 L78.94,67.17 L78.15,67.48 L77.36,67.76 L76.55,68.01 L75.75,68.23 L74.93,68.41 L74.12,68.57 L73.30,68.69 L72.47,68.78 L71.65,68.84 L70.82,68.86 L70.00,68.85 L69.18,68.80 L68.36,68.73 L67.55,68.62 L66.74,68.47 L65.94,68.30 L65.15,68.09 L64.37,67.85 L63.60,67.58 L62.84,67.28 L62.10,66.95 L61.37,66.59 L60.65,66.20 L59.95,65.78 L59.27,65.33 L58.60,64.85 L57.96,64.35 L57.34,63.82 L56.74,63.26 L56.16,62.69 L55.60,62.08 L55.07,61.46 L54.56,60.81 L54.08,60.14 L53.63,59.45 L53.20,58.75 L52.80,58.02 L52.43,57.28 L52.09,56.52 L51.77,55.75 L51.49,54.96 L51.23,54.16 L51.00,53.35 L50.80,52.53 L50.63,51.70 L50.46,50.85 L50.20,50.00Z" fill="url(#gor)"/><path d="M18.64,33.78 L19.49,33.50 L20.28,33.16 L21.06,32.83 L21.85,32.52 L22.64,32.24 L23.45,31.99 L24.25,31.77 L25.07,31.59 L25.88,31.43 L26.70,31.31 L27.53,31.22 L28.35,31.16 L29.18,31.14 L30.00,31.15 L30.82,31.20 L31.64,31.27 L32.45,31.38 L33.26,31.53 L34.06,31.70 L34.85,31.91 L35.63,32.15 L36.40,32.42 L37.16,32.72 L37.90,33.05 L38.63,33.41 L39.35,33.80 L40.05,34.22 L40.73,34.67 L41.40,35.15 L42.04,35.65 L42.66,36.18 L43.26,36.74 L43.84,37.31 L44.40,37.92 L44.93,38.54 L45.44,39.19 L45.92,39.86 L46.37,40.55 L46.80,41.25 L47.20,41.98 L47.57,42.72 L47.91,43.48 L48.23,44.25 L48.51,45.04 L48.77,45.84 L49.00,46.65 L49.20,47.47 L49.37,48.30 L49.54,49.15 L49.80,50.00 L50.20,50.00 L50.42,49.11 L50.47,48.21 L50.46,47.31 L50.40,46.40 L50.28,45.50 L50.12,44.61 L49.92,43.72 L49.67,42.84 L49.38,41.97 L49.05,41.12 L48.68,40.28 L48.27,39.45 L47.82,38.65 L47.33,37.87 L46.80,37.11 L46.24,36.37 L45.65,35.66 L45.02,34.98 L44.36,34.33 L43.67,33.71 L42.95,33.12 L42.21,32.56 L41.44,32.04 L40.65,31.55 L39.84,31.11 L39.00,30.70 L38.15,30.33 L37.28,29.99 L36.40,29.70 L35.51,29.45 L34.60,29.25 L33.69,29.08 L32.77,28.96 L31.85,28.88 L30.92,28.84 L30.00,28.85 L29.08,28.90 L28.16,28.99 L27.25,29.12 L26.35,29.30 L25.46,29.52 L24.58,29.78 L23.72,30.08 L22.87,30.42 L22.05,30.80 L21.25,31.23 L20.47,31.69 L19.72,32.20 L19.02,32.76 L18.42,33.45Z" fill="url(#gor)"/><path d="M81.62,66.58 L82.57,66.12 L83.43,65.52 L84.26,64.86 L85.05,64.15 L85.79,63.40 L86.50,62.60 L87.16,61.76 L87.77,60.89 L88.34,59.99 L88.86,59.05 L89.34,58.08 L89.76,57.09 L90.13,56.08 L90.44,55.05 L90.70,54.00 L90.91,52.94 L91.06,51.87 L91.16,50.78 L91.19,49.70 L91.18,48.61 L91.10,47.53 L90.97,46.44 L90.79,45.37 L90.54,44.30 L90.25,43.25 L89.89,42.21 L89.49,41.20 L89.03,40.20 L88.52,39.23 L87.96,38.28 L87.35,37.37 L86.69,36.48 L85.99,35.63 L85.25,34.82 L84.46,34.04 L83.64,33.31 L82.77,32.62 L81.87,31.98 L80.94,31.38 L79.98,30.83 L78.99,30.33 L77.98,29.88 L76.94,29.49 L75.88,29.14 L74.81,28.86 L73.72,28.63 L72.62,28.45 L71.52,28.33 L70.40,28.27 L69.29,28.27 L68.18,28.33 L67.07,28.44 L65.96,28.61 L64.87,28.83 L63.79,29.11 L62.72,29.45 L61.68,29.84 L60.65,30.29 L59.65,30.79 L58.68,31.34 L57.73,31.94 L56.82,32.58 L55.94,33.28 L55.09,34.02 L54.29,34.80 L53.53,35.62 L52.81,36.48 L52.14,37.38 L51.51,38.30 L50.93,39.27 L50.40,40.26 L49.93,41.27 L49.50,42.31 L49.13,43.37 L48.82,44.45 L48.56,45.54 L48.36,46.65 L48.22,47.76 L48.13,48.88 L48.10,49.95 L48.08,50.93 L48.01,51.85 L47.89,52.77 L47.72,53.69 L47.51,54.59 L47.26,55.48 L46.95,56.36 L46.61,57.22 L46.22,58.06 L45.79,58.89 L45.32,59.69 L44.80,60.46 L44.25,61.21 L43.66,61.93 L43.03,62.61 L42.37,63.27 L41.68,63.89 L40.96,64.48 L40.21,65.02 L39.43,65.53 L38.62,66.00 L37.79,66.43 L36.94,66.82 L36.08,67.16 L35.19,67.45 L34.29,67.71 L33.38,67.91 L32.46,68.07 L31.53,68.18 L30.60,68.25 L29.66,68.27 L28.72,68.24 L27.79,68.16 L26.86,68.03 L25.94,67.86 L25.02,67.64 L24.12,67.38 L23.23,67.07 L22.36,66.71 L21.51,66.31 L20.68,65.87 L19.87,65.38 L19.08,64.85 L18.33,64.29 L17.60,63.68 L16.90,63.04 L16.24,62.36 L15.61,61.65 L15.02,60.91 L14.46,60.14 L13.94,59.34 L13.47,58.51 L13.03,57.66 L12.64,56.79 L12.30,55.90 L12.00,54.99 L11.74,54.07 L11.54,53.13 L11.38,52.18 L11.26,51.23 L11.20,50.27 L11.18,49.30 L11.22,48.34 L11.30,47.37 L11.43,46.41 L11.61,45.46 L11.84,44.51 L12.11,43.58 L12.43,42.66 L12.80,41.75 L13.21,40.86 L13.67,39.99 L14.17,39.14 L14.71,38.32 L15.29,37.52 L15.91,36.75 L16.57,36.00 L17.26,35.28 L17.97,34.57 L18.68,33.82 L18.38,33.42 L17.43,33.88 L16.57,34.48 L15.74,35.14 L14.95,35.85 L14.21,36.60 L13.50,37.40 L12.84,38.24 L12.23,39.11 L11.66,40.01 L11.14,40.95 L10.66,41.92 L10.24,42.91 L9.87,43.92 L9.56,44.95 L9.30,46.00 L9.09,47.06 L8.94,48.13 L8.84,49.22 L8.81,50.30 L8.82,51.39 L8.90,52.47 L9.03,53.56 L9.21,54.63 L9.46,55.70 L9.75,56.75 L10.11,57.79 L10.51,58.80 L10.97,59.80 L11.48,60.77 L12.04,61.72 L12.65,62.63 L13.31,63.52 L14.01,64.37 L14.75,65.18 L15.54,65.96 L16.36,66.69 L17.23,67.38 L18.13,68.02 L19.06,68.62 L20.02,69.17 L21.01,69.67 L22.02,70.12 L23.06,70.51 L24.12,70.86 L25.19,71.14 L26.28,71.37 L27.38,71.55 L28.48,71.67 L29.60,71.73 L30.71,71.73 L31.82,71.67 L32.93,71.56 L34.04,71.39 L35.13,71.17 L36.21,70.89 L37.28,70.55 L38.32,70.16 L39.35,69.71 L40.35,69.21 L41.32,68.66 L42.27,68.06 L43.18,67.42 L44.06,66.72 L44.91,65.98 L45.71,65.20 L46.47,64.38 L47.19,63.52 L47.86,62.62 L48.49,61.70 L49.07,60.73 L49.60,59.74 L50.07,58.73 L50.50,57.69 L50.87,56.63 L51.18,55.55 L51.44,54.46 L51.64,53.35 L51.78,52.24 L51.87,51.12 L51.90,50.05 L51.92,49.07 L51.99,48.15 L52.11,47.23 L52.28,46.31 L52.49,45.41 L52.74,44.52 L53.05,43.64 L53.39,42.78 L53.78,41.94 L54.21,41.11 L54.68,40.31 L55.20,39.54 L55.75,38.79 L56.34,38.07 L56.97,37.39 L57.63,36.73 L58.32,36.11 L59.04,35.52 L59.79,34.98 L60.57,34.47 L61.38,34.00 L62.21,33.57 L63.06,33.18 L63.92,32.84 L64.81,32.55 L65.71,32.29 L66.62,32.09 L67.54,31.93 L68.47,31.82 L69.40,31.75 L70.34,31.73 L71.28,31.76 L72.21,31.84 L73.14,31.97 L74.06,32.14 L74.98,32.36 L75.88,32.62 L76.77,32.93 L77.64,33.29 L78.49,33.69 L79.32,34.13 L80.13,34.62 L80.92,35.15 L81.67,35.71 L82.40,36.32 L83.10,36.96 L83.76,37.64 L84.39,38.35 L84.98,39.09 L85.54,39.86 L86.06,40.66 L86.53,41.49 L86.97,42.34 L87.36,43.21 L87.70,44.10 L88.00,45.01 L88.26,45.93 L88.46,46.87 L88.62,47.82 L88.74,48.77 L88.80,49.73 L88.82,50.70 L88.78,51.66 L88.70,52.63 L88.57,53.59 L88.39,54.54 L88.16,55.49 L87.89,56.42 L87.57,57.34 L87.20,58.25 L86.79,59.14 L86.33,60.01 L85.83,60.86 L85.29,61.68 L84.71,62.48 L84.09,63.25 L83.43,64.00 L82.74,64.72 L82.03,65.43 L81.32,66.18Z" fill="currentColor"/></svg><div><b>CENTRAL DE SERVICIOS</b><br>Todo en un solo lugar · CABA y GBA</div></div>
+  <div>hola@centraldeservicios.com.ar · WhatsApp 11 5555-0000<br><span class="sample" style="color:#b7c7ea">Datos de contacto de ejemplo.</span></div>
+  <a class="btn" href="#inicio">Contá tu problema</a>
+</div></footer>
+
+<script>
+{
+const RATE={ne:25000,es:35000};
+const ZONAS=["CABA","GBA Norte","GBA Oeste","GBA Sur"];
+const CUANDO=["Hoy mismo","Esta semana","Cuando se pueda"];
+const R={
+ plom:{n:"Plomería",t:"ne",d:"Pérdidas, canillas, inodoros, destapaciones e instalaciones.",icon:'<path d="M14 8h14v8h10v10H28v18H14z" fill="#0A1A45"/><path d="M38 30c0 6-4 9-4 12a4 4 0 008 0c0-3-4-6-4-12z" fill="#ff7a1a"/>',k:/agua|p[eé]rdida|canilla|grifer|inodoro|mochila|pileta|ca[nñ]o|destap|ba[nñ]o|termotanque el/i,
+  qs:[["¿Qué está pasando?",[["Pérdida de agua",1.5],["Canilla o grifería",1.5],["Inodoro o mochila",1.5],["Destapación",1.5],["Instalación nueva",2]]],["¿La cañería se ve?",[["A la vista",0],["Dentro de la pared",1.5],["No sé",.5]]]]},
+ gas:{n:"Gas",t:"es",d:"Calefones, cocinas, estufas y revisiones con gasista matriculado.",icon:'<path d="M26 6c10 12 14 18 14 26a14 14 0 01-28 0c0-6 4-10 6-14 2 6 4 8 6 8 0-8 0-14 2-20z" fill="#ff7a1a"/><path d="M26 30c4 4 6 6 6 10a6 6 0 01-12 0c0-4 4-6 6-10z" fill="#0A1A45"/>',k:/gas|calef[oó]n|cocina|horno|estufa|tiro balanceado|anafe/i,
+  qs:[["¿Hay olor a gas ahora?",[["Sí",-1],["No",0]]],["¿Qué necesitás?",[["Instalar calefón o termotanque",3.5],["Instalar cocina u horno",2.5],["Estufa de tiro balanceado",3],["Revisión de artefactos",2.5]]]]},
+ elec:{n:"Electricidad",t:"es",d:"Térmicas, enchufes, luminarias, ventiladores y circuitos.",icon:'<path d="M30 4L12 30h12l-4 18 20-28H28z" fill="#ff7a1a"/>',k:/luz|enchufe|tomacorriente|t[eé]rmica|disyuntor|cable|el[eé]ctric|ventilador|l[aá]mpara|corto/i,
+  qs:[["¿Qué está pasando?",[["Salta la térmica",1],["Enchufe o llave",.5],["Luminaria o ventilador",1.5],["Sin luz en parte de la casa",1.5],["Boca o circuito nuevo",2]]],["¿Cuántos puntos hay que tocar?",[["Uno",0],["Dos o tres",1],["Más de tres",2]]]]},
+ aire:{n:"Aire acondicionado",t:"es",d:"Instalación de splits, service, carga y desinstalación.",icon:'<rect x="6" y="10" width="40" height="18" rx="5" fill="#0A1A45"/><path d="M12 22h28" stroke="#fff" stroke-width="3"/><path d="M16 34v8M26 34v10M36 34v8" stroke="#ff7a1a" stroke-width="4" stroke-linecap="round"/>',k:/aire|split|fr[ií]o|frigor/i,
+  qs:[["¿Qué necesitás?",[["Instalar un split",6],["Service o limpieza",1.5],["No enfría o pierde agua",1.5],["Desinstalar",5]]],["¿Hace falta trabajar en altura?",[["No",0],["Sí, con silleta",1.5]]]]},
+ arm:{n:"Instalaciones y armado",t:"ne",d:"Colgar televisores, estantes, cuadros y cortinas; armado de muebles.",icon:'<rect x="6" y="8" width="40" height="26" rx="3" fill="#0A1A45"/><path d="M20 40h12M26 34v6" stroke="#0A1A45" stroke-width="4" stroke-linecap="round"/><path d="M38 14l-6 6" stroke="#FF7A00" stroke-width="4" stroke-linecap="round"/>',k:/\btv\b|televisor|tele\b|\bteles?\b|colgar|cuadro|estante|repisa|cortina|barral|soporte|armar|armado|mueble|espejo|amurar/i,
+  qs:[["¿Qué necesitás?",[["Colgar un televisor",1.5],["Estantes o repisas",1],["Cuadros, espejos o cortinas",1],["Armar un mueble",2]]],["¿De qué es la pared?",[["Ladrillo u hormigón",0],["Durlock",1],["No sé",.5]]],["¿Hay que ocultar cables?",[["No",0],["Sí, con canaleta",1]]]]},
+ enf:{n:"Enfermería y cuidado",t:"es",g:"pers",d:"Inyecciones, curaciones y acompañamiento por horas.",icon:'<rect x="6" y="6" width="40" height="40" rx="10" fill="#0A1A45"/><path d="M26 14v24M14 26h24" stroke="#fff" stroke-width="7" stroke-linecap="round"/>',k:/enfermer|inyecci|curaci|cuidad|acompa|abuel|paciente/i,
+  qs:[["¿Qué servicio necesitás?",[["Inyección o control",1],["Curación",1],["Acompañamiento (4 horas)",4],["Cuidado nocturno (8 horas)",8]]],["¿Tenés indicación médica?",[["Sí",0],["No",0]]]]}
+};
+const DIAG={n:"Visita de diagnóstico",t:"ne",qs:[]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"$"+Math.round(n).toLocaleString("es-AR");
+const card=r=>`<div class="r"><svg viewBox="0 0 52 52" aria-hidden="true">${r.icon}</svg><h3>${r.n}</h3><p>${r.d}</p><span class="tag">${r.t==="ne"?"Mano de obra general":"Profesional matriculado"}</span></div>`;
+const soon=(n,d)=>`<div class="r soon"><h3>${n}</h3><p>${d}</p><span class="tag">A definir</span></div>`;
+const GR=[["Servicios para el hogar","Mano de obra general y profesionales matriculados",Object.values(R).filter(r=>!r.g).map(card).join("")],
+ ["Servicios personales","Enfermería y más servicios a definir",Object.values(R).filter(r=>r.g==="pers").map(card).join("")+soon("Más servicios personales","Próximamente.")],
+ ["Servicios para mascotas","A definir",soon("Servicios para mascotas","Próximamente.")]];
+$("groups").innerHTML=GR.map(([n,s,c])=>`<div class="grp"><h3>${n} <small>${s}</small></h3><div class="rgrid">${c}</div></div>`).join("");
+$("rr").innerHTML=Object.values(R).map(r=>`<option>${r.n}</option>`).join("");
+let st={};
+function ticket(){
+  const r=st.r;const rows=[["Rubro",r?r.n:""],["Problema",st.txt||""]];
+  if(r)r.qs.forEach((q,i)=>rows.push([q[0].replace(/^¿|\?$/g,""),st.a[i]!=null?q[1][st.a[i]][0]:""]));
+  rows.push(["Para cuándo",st.cu||""],["Zona",st.zo||""]);
+  const h=hours();rows.push(["Horas estimadas",st.done?String(h).replace(".",",")+" h":""]);
+  $("tdl").innerHTML=rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
+  $("tprice").textContent=st.done?money(price()):"$ —";
+  $("ticket").classList.toggle("done",!!st.done);
+}
+function hours(){if(!st.r)return 0;let h=0;st.r.qs.forEach((q,i)=>{if(st.a[i]!=null)h+=Math.max(0,q[1][st.a[i]][1])});return Math.max(1,h)}
+function price(){return Math.round(hours()*RATE[st.r.t]/1000)*1000}
+function chips(label,opts,sel,fn,id){
+  const w=document.createElement("div");w.className="q";
+  w.innerHTML=`<p>${esc(label)}</p><div class="chips">${opts.map((o,i)=>`<button type="button" class="chip" aria-pressed="${sel===i}" data-i="${i}">${esc(o)}</button>`).join("")}</div>`;
+  w.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>fn(+b.dataset.i)));
+  return w;
+}
+function render(){
+  const m=$("msgs");m.innerHTML="";ticket();
+  if(!st.txt)return;
+  if(!st.r){const ops=Object.values(R);m.append(chips("No terminé de entender. ¿Qué tipo de trabajo es?",ops.map(r=>r.n).concat(["Otro / no sé"]),null,i=>{st.r=i<ops.length?ops[i]:DIAG;st.a=[];render()}));return}
+  const r=st.r;
+  for(let i=0;i<r.qs.length;i++){
+    const q=r.qs[i];
+    m.append(chips(q[0],q[1].map(o=>o[0]),st.a[i],v=>{st.a[i]=v;st.a.length=i+1;st.cu=st.zo=null;st.done=false;st.pub=false;render()}));
+    if(st.a[i]==null)return;
+    if(q[1][st.a[i]][1]<0){const al=document.createElement("div");al.className="alert";al.innerHTML='Si hay olor a gas: no prendas luces ni artefactos, abrí ventanas, cerrá la llave de paso y salí. Llamá a tu distribuidora de gas o a emergencias al <b>911</b>. Cuando esté resuelto, podés volver a pedir un gasista.';m.append(al);return}
+  }
+  m.append(chips("¿Para cuándo lo necesitás?",CUANDO,CUANDO.indexOf(st.cu),v=>{st.cu=CUANDO[v];st.done=false;render()}));
+  if(!st.cu)return;
+  m.append(chips("¿En qué zona estás?",ZONAS,ZONAS.indexOf(st.zo),v=>{st.zo=ZONAS[v];st.done=true;render()}));
+  if(!st.done)return;
+  const s=document.createElement("div");s.className="q";
+  s.innerHTML=`<p>Listo. Valor estimado de mano de obra: ${money(price())}. ${r.n==="Enfermería y cuidado"?"La plataforma no da indicaciones de salud: solo arma el pedido. ":""}${r===DIAG?"Un profesional va a ver el trabajo y te pasa el presupuesto final antes de empezar. ":""}${st.cu==="Hoy mismo"?"Las urgencias pueden tener un recargo. ":""}Dejá tus datos para publicar el pedido.</p>`;
+  m.append(s);
+  if(st.pub){const ok=document.createElement("div");ok.className="ok";ok.textContent="Pedido de prueba listo. En la versión real, los profesionales de tu zona lo reciben y te escriben por WhatsApp.";m.append(ok);return}
+  const f=document.createElement("form");f.className="pub";
+  f.innerHTML='<input id="pn" required placeholder="Nombre" autocomplete="name"><input id="pt" required placeholder="WhatsApp" inputmode="tel" autocomplete="tel"><input id="pe" type="email" placeholder="Email" autocomplete="email"><button class="btn" type="submit">Publicar pedido</button>';
+  f.addEventListener("submit",e=>{e.preventDefault();st.pub=true;render()});
+  m.append(f);
+}
+function start(){
+  const txt=$("prob").value.trim();if(!txt){$("prob").focus();return}
+  st={txt,a:[],r:Object.values(R).find(r=>r.k.test(txt))||null};
+  $("tnum").textContent="N.º "+String(Math.floor(Math.random()*9000)+1000);
+  render();
+}
+$("go").addEventListener("click",start);
+$("prob").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();start()}});
+$("reg").addEventListener("submit",e=>{e.preventDefault();$("regok").innerHTML='<div class="ok">Registro de prueba recibido. En la versión real te contactamos para validar tus datos.</div>'});
+start();st.a=[0,0];st.cu="Esta semana";st.zo="CABA";st.done=true;render();
+}
+</script>
+</body>
+</html>
