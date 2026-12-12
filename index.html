@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Central de Servicios</title>
-<meta name="claude:search" content="Landing page de prueba de Central de Servicios, una plataforma de servicios para el hogar, personales y para mascotas. La persona cuenta su problema, responde unas preguntas con opciones y ve una orden de trabajo con el valor estimado de mano de obra. Diseño en azul noche y naranja con un logo de lazo infinito con los servicios agrupados en hogar, personales y mascotas, cómo funciona, pago protegido, sección para profesionales y preguntas frecuentes.">
+<meta name="claude:search" content="Landing de prueba de Central de Servicios, una plataforma de servicios para el hogar, personales, para mascotas, traslados y emergencias. La persona elige un grupo o describe su pedido, adjunta fotos o videos, responde preguntas con opciones y ve una orden de trabajo con el valor estimado. Diseño en azul noche y naranja con un logo de lazo infinito.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;0,900;1,700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -88,25 +88,56 @@ form.pub{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));g
 form.pub input{min-height:44px;font:16px "Open Sans",sans-serif;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .note{font-size:14px;color:var(--soft);margin:0}
 .ok{background:#e4f5e9;color:#0f4a22;border-radius:12px;padding:14px;font-weight:600}
+.sects{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 20px}
+@media(max-width:900px){.sects{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.sects{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sect{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:44px;padding:14px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#fff;text-align:left;cursor:pointer;font:inherit}
+.sect svg{width:34px;height:34px;margin-bottom:4px}
+.sect b{font:800 17px/1.1 "Montserrat",sans-serif}.sect small{font-size:13px;color:#c9d6f2}
+.sect:hover{border-color:#FFA21F}.sect[aria-pressed=true]{background:#fff;color:#0A1A45;border-color:#FF7A00}.sect[aria-pressed=true] small{color:#4A5677}
+.sect.em{border-color:#ff8a80;background:rgba(229,57,53,.16)}.sect.em[aria-pressed=true]{background:#fde8e6;color:#7a1206;border-color:#e53935}
+.files{display:flex;flex-direction:column;gap:8px}
+.addf{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:2px dashed var(--line);border-radius:10px;font-weight:600;cursor:pointer;color:var(--ink)}
+.addf:hover{border-color:var(--blue)}.addf input{position:absolute;opacity:0;width:1px;height:1px}
+.addf:focus-within{outline:3px solid var(--orange);outline-offset:2px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px}.thumbs:empty{display:none}
+.th{position:relative;width:76px;height:76px;border-radius:8px;overflow:hidden;background:var(--tint);border:1px solid var(--line)}
+.th img,.th video{width:100%;height:100%;object-fit:cover;display:block}
+.th button{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(10,26,69,.8);color:#fff;font-weight:700;cursor:pointer;line-height:1}
+.th span{position:absolute;left:4px;bottom:3px;font-size:11px;font-weight:700;color:#fff;background:rgba(10,26,69,.75);padding:0 5px;border-radius:4px}
+.alert b{display:block;font-size:17px;margin-bottom:4px}
+.der{background:#eef3fd;color:#0A1A45;border-radius:12px;padding:10px 14px;font-size:15px}
 </style>
 <header class="hero band" id="inicio"><div class="wrap">
   <h1>Contá qué necesitás y sabé <em>cuánto cuesta</em> antes de que alguien toque el timbre</h1>
-  <p class="lead">Describís el problema, respondés unas preguntas y ves el valor de la mano de obra. Profesionales verificados de tu zona aceptan ese precio y te contactan. Pagás a Central y el dinero queda retenido hasta que el trabajo esté terminado.</p>
+  <p class="lead">Elegí un grupo o escribí directamente lo que necesitás: desde revocar una pared hasta una mudanza. Te derivamos al profesional adecuado de tu zona, ves el valor y pagás a Central, que retiene el dinero hasta que el trabajo esté terminado.</p>
+  <div class="sects" id="sects" role="group" aria-label="Grupos de servicios">
+    <button type="button" class="sect" data-s="hogar"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 22L24 9l16 13v17H8z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><rect x="20" y="27" width="8" height="12" fill="#FF7A00"/></svg><b>Hogar</b><small>Arreglos, instalaciones y obra</small></button>
+    <button type="button" class="sect" data-s="pers"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="15" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M10 41c1-9 7-14 14-14s13 5 14 14" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M33 9h8M37 5v8" stroke="#FF7A00" stroke-width="3.5" stroke-linecap="round"/></svg><b>Personales</b><small>Enfermería y cuidado</small></button>
+    <button type="button" class="sect" data-s="masc"><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="31" rx="10" ry="8" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="12" cy="18" r="4" fill="#FF7A00"/><circle cx="20" cy="11" r="4" fill="#FF7A00"/><circle cx="28" cy="11" r="4" fill="#FF7A00"/><circle cx="36" cy="18" r="4" fill="#FF7A00"/></svg><b>Mascotas</b><small>Paseos, cuidado y baño</small></button>
+    <button type="button" class="sect" data-s="tras"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 14h24v18H5zM29 20h8l6 7v5H29z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><circle cx="13" cy="35" r="4" fill="#FF7A00"/><circle cx="35" cy="35" r="4" fill="#FF7A00"/></svg><b>Traslados</b><small>Mudanzas, fletes y viajes</small></button>
+    <button type="button" class="sect em" data-s="emer"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6L44 40H4z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M24 18v10" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="34" r="2.6" fill="currentColor"/></svg><b>Emergencias</b><small>Urgencias de guardia</small></button>
+  </div>
   <div class="demo">
     <section class="chat" aria-label="Asistente para armar el pedido">
-      <label for="prob">¿Qué necesitás resolver?</label>
+      <label for="prob" id="plabel">¿Qué necesitás resolver?</label>
       <div class="ask">
-        <textarea id="prob" placeholder="Ej.: tengo una pérdida de agua bajo la pileta de la cocina">Tengo una pérdida de agua bajo la pileta de la cocina</textarea>
+        <textarea id="prob" placeholder="Ej.: hay que revocar una pared del patio, o necesito una mudanza de un 2 ambientes">Hay que revocar una pared del patio que tiene humedad</textarea>
         <button class="btn" id="go" type="button">Empezar</button>
       </div>
+      <div class="files">
+        <label class="addf"><input type="file" id="fin" accept="image/*,video/*" multiple><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="2"/></svg>Sumar fotos o videos</label>
+        <div class="thumbs" id="thumbs"></div>
+        <p class="note" id="fnote">Opcional. Ayudan al profesional a entender el trabajo. Hasta 8 archivos, 50 MB cada uno.</p>
+      </div>
       <div class="msgs" id="msgs" aria-live="polite"></div>
-      <p class="sample">Ejemplo cargado para probar. Los precios usan la regla de prueba: $25.000 por hora (no especializada) y $35.000 por hora (especializada), mínimo 1 hora.</p>
+      <p class="sample">Ejemplo cargado para probar. Precios con la regla de prueba: $25.000 por hora (no especializada) y $35.000 por hora (especializada), mínimo 1 hora. Los adjuntos se ven solo en tu dispositivo: en esta versión de prueba no se envían.</p>
     </section>
     <aside class="ticket" id="ticket" aria-label="Orden de trabajo">
       <h3>Orden de trabajo <span id="tnum">N.º 0001</span></h3>
       <div class="stamp">LISTA</div>
       <dl id="tdl"></dl>
-      <div class="price"><div><small>Valor estimado de mano de obra. Materiales aparte.</small></div><b id="tprice">$ —</b></div>
+      <div class="price"><div><small id="psmall">Valor estimado de mano de obra. Materiales aparte.</small></div><b id="tprice">$ —</b></div>
     </aside>
   </div>
 </div></header>
@@ -121,7 +152,7 @@ form.pub input{min-height:44px;font:16px "Open Sans",sans-serif;padding:0 12px;b
 <section class="band" id="como"><div class="wrap">
   <h2>Cuatro pasos, sin registrarte</h2>
   <div class="steps">
-    <div class="step"><svg viewBox="0 0 200 110" aria-hidden="true"><rect x="20" y="18" width="160" height="74" rx="14" fill="#0A1A45"/><rect x="36" y="36" width="96" height="10" rx="5" fill="#fff"/><rect x="36" y="56" width="64" height="10" rx="5" fill="#D9E0EC"/><path d="M50 92l-8 16 24-16z" fill="#0A1A45"/></svg><h3>Contás el problema</h3><p>Con tus palabras. Si querés, sumás fotos.</p></div>
+    <div class="step"><svg viewBox="0 0 200 110" aria-hidden="true"><rect x="20" y="18" width="160" height="74" rx="14" fill="#0A1A45"/><rect x="36" y="36" width="96" height="10" rx="5" fill="#fff"/><rect x="36" y="56" width="64" height="10" rx="5" fill="#D9E0EC"/><path d="M50 92l-8 16 24-16z" fill="#0A1A45"/></svg><h3>Contás el problema</h3><p>Elegís un grupo o lo escribís con tus palabras, con fotos o videos.</p></div>
     <div class="step"><svg viewBox="0 0 200 110" aria-hidden="true"><rect x="14" y="24" width="56" height="30" rx="15" fill="#0A1A45"/><rect x="78" y="24" width="72" height="30" rx="15" fill="none" stroke="#0A1A45" stroke-width="4"/><rect x="40" y="64" width="84" height="30" rx="15" fill="none" stroke="#0A1A45" stroke-width="4"/><rect x="132" y="64" width="54" height="30" rx="15" fill="#ff7a1a"/></svg><h3>Respondés unas preguntas</h3><p>De 3 a 6, con opciones para tocar.</p></div>
     <div class="step"><svg viewBox="0 0 200 110" aria-hidden="true"><rect x="40" y="10" width="120" height="92" rx="4" fill="#fffaf2" stroke="#1b1407" stroke-width="3"/><path d="M54 32h92M54 48h70M54 64h80" stroke="#c9b893" stroke-width="4"/><text x="100" y="92" text-anchor="middle" font-weight="800" font-size="20" fill="#B54A00" font-family="Montserrat">$50.000</text></svg><h3>Ves el precio</h3><p>Valor estimado de mano de obra, antes de publicar.</p></div>
     <div class="step"><svg viewBox="0 0 200 110" aria-hidden="true"><circle cx="62" cy="44" r="22" fill="#0A1A45"/><path d="M26 104c4-26 22-36 36-36s32 10 36 36z" fill="#0A1A45"/><circle cx="142" cy="52" r="26" fill="#ff7a1a"/><path d="M130 52l9 9 16-18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Te contactan</h3><p>Elegís al profesional, pagás y coordinan.</p></div>
@@ -143,9 +174,9 @@ form.pub input{min-height:44px;font:16px "Open Sans",sans-serif;padding:0 12px;b
 .tag{align-self:flex-start;font-size:13px;font-weight:700;padding:2px 10px;border-radius:12px;background:color-mix(in srgb,var(--orange) 20%,transparent);color:light-dark(#8a3a00,#ffb27a)}
 </style>
 <section class="band rub" id="rubros"><div class="wrap">
-  <h2>Todo en un solo lugar: tres grupos de servicios</h2>
+  <h2>Todo en un solo lugar: cinco grupos de servicios</h2>
   <div id="groups"></div>
-  <p class="note" style="margin-top:16px">Gas, electricidad, aire acondicionado y enfermería los hacen solo profesionales con matrícula o habilitación.</p>
+  <p class="note" style="margin-top:16px">Gas, electricidad, aire acondicionado y enfermería los hacen solo profesionales con matrícula o habilitación. Los grupos con "Precio a definir" funcionan con presupuesto del profesional mientras se fija su valor de referencia.</p>
 </div></section>
 
 <style>
@@ -233,83 +264,175 @@ footer b{color:#fff;font-family:"Montserrat",sans-serif}
 const RATE={ne:25000,es:35000};
 const ZONAS=["CABA","GBA Norte","GBA Oeste","GBA Sur"];
 const CUANDO=["Hoy mismo","Esta semana","Cuando se pueda"];
-const R={
- plom:{n:"Plomería",t:"ne",d:"Pérdidas, canillas, inodoros, destapaciones e instalaciones.",icon:'<path d="M14 8h14v8h10v10H28v18H14z" fill="#0A1A45"/><path d="M38 30c0 6-4 9-4 12a4 4 0 008 0c0-3-4-6-4-12z" fill="#ff7a1a"/>',k:/agua|p[eé]rdida|canilla|grifer|inodoro|mochila|pileta|ca[nñ]o|destap|ba[nñ]o|termotanque el/i,
-  qs:[["¿Qué está pasando?",[["Pérdida de agua",1.5],["Canilla o grifería",1.5],["Inodoro o mochila",1.5],["Destapación",1.5],["Instalación nueva",2]]],["¿La cañería se ve?",[["A la vista",0],["Dentro de la pared",1.5],["No sé",.5]]]]},
- gas:{n:"Gas",t:"es",d:"Calefones, cocinas, estufas y revisiones con gasista matriculado.",icon:'<path d="M26 6c10 12 14 18 14 26a14 14 0 01-28 0c0-6 4-10 6-14 2 6 4 8 6 8 0-8 0-14 2-20z" fill="#ff7a1a"/><path d="M26 30c4 4 6 6 6 10a6 6 0 01-12 0c0-4 4-6 6-10z" fill="#0A1A45"/>',k:/gas|calef[oó]n|cocina|horno|estufa|tiro balanceado|anafe/i,
-  qs:[["¿Hay olor a gas ahora?",[["Sí",-1],["No",0]]],["¿Qué necesitás?",[["Instalar calefón o termotanque",3.5],["Instalar cocina u horno",2.5],["Estufa de tiro balanceado",3],["Revisión de artefactos",2.5]]]]},
- elec:{n:"Electricidad",t:"es",d:"Térmicas, enchufes, luminarias, ventiladores y circuitos.",icon:'<path d="M30 4L12 30h12l-4 18 20-28H28z" fill="#ff7a1a"/>',k:/luz|enchufe|tomacorriente|t[eé]rmica|disyuntor|cable|el[eé]ctric|ventilador|l[aá]mpara|corto/i,
-  qs:[["¿Qué está pasando?",[["Salta la térmica",1],["Enchufe o llave",.5],["Luminaria o ventilador",1.5],["Sin luz en parte de la casa",1.5],["Boca o circuito nuevo",2]]],["¿Cuántos puntos hay que tocar?",[["Uno",0],["Dos o tres",1],["Más de tres",2]]]]},
- aire:{n:"Aire acondicionado",t:"es",d:"Instalación de splits, service, carga y desinstalación.",icon:'<rect x="6" y="10" width="40" height="18" rx="5" fill="#0A1A45"/><path d="M12 22h28" stroke="#fff" stroke-width="3"/><path d="M16 34v8M26 34v10M36 34v8" stroke="#ff7a1a" stroke-width="4" stroke-linecap="round"/>',k:/aire|split|fr[ií]o|frigor/i,
-  qs:[["¿Qué necesitás?",[["Instalar un split",6],["Service o limpieza",1.5],["No enfría o pierde agua",1.5],["Desinstalar",5]]],["¿Hace falta trabajar en altura?",[["No",0],["Sí, con silleta",1.5]]]]},
- arm:{n:"Instalaciones y armado",t:"ne",d:"Colgar televisores, estantes, cuadros y cortinas; armado de muebles.",icon:'<rect x="6" y="8" width="40" height="26" rx="3" fill="#0A1A45"/><path d="M20 40h12M26 34v6" stroke="#0A1A45" stroke-width="4" stroke-linecap="round"/><path d="M38 14l-6 6" stroke="#FF7A00" stroke-width="4" stroke-linecap="round"/>',k:/\btv\b|televisor|tele\b|\bteles?\b|colgar|cuadro|estante|repisa|cortina|barral|soporte|armar|armado|mueble|espejo|amurar/i,
-  qs:[["¿Qué necesitás?",[["Colgar un televisor",1.5],["Estantes o repisas",1],["Cuadros, espejos o cortinas",1],["Armar un mueble",2]]],["¿De qué es la pared?",[["Ladrillo u hormigón",0],["Durlock",1],["No sé",.5]]],["¿Hay que ocultar cables?",[["No",0],["Sí, con canaleta",1]]]]},
- enf:{n:"Enfermería y cuidado",t:"es",g:"pers",d:"Inyecciones, curaciones y acompañamiento por horas.",icon:'<rect x="6" y="6" width="40" height="40" rx="10" fill="#0A1A45"/><path d="M26 14v24M14 26h24" stroke="#fff" stroke-width="7" stroke-linecap="round"/>',k:/enfermer|inyecci|curaci|cuidad|acompa|abuel|paciente/i,
-  qs:[["¿Qué servicio necesitás?",[["Inyección o control",1],["Curación",1],["Acompañamiento (4 horas)",4],["Cuidado nocturno (8 horas)",8]]],["¿Tenés indicación médica?",[["Sí",0],["No",0]]]]}
+const SECT={
+ hogar:{n:"Servicios para el hogar",sub:"Mano de obra general y profesionales matriculados",q:"¿Qué necesitás resolver en tu casa?"},
+ pers:{n:"Servicios personales",sub:"Enfermería, cuidado y servicios a domicilio",q:"¿Qué servicio personal necesitás?"},
+ masc:{n:"Servicios para mascotas",sub:"Paseos, cuidado, baño y veterinaria",q:"¿Qué necesita tu mascota?"},
+ tras:{n:"Servicios de traslados",sub:"Mudanzas, fletes y traslado de personas",q:"¿Qué hay que trasladar?"},
+ emer:{n:"Emergencias",sub:"Guardia las 24 horas",q:"¿Qué emergencia tenés?"}
 };
-const DIAG={n:"Visita de diagnóstico",t:"ne",qs:[]};
+const STOP={
+ gas:"<b>Si hay olor a gas, primero tu seguridad.</b>No prendas luces ni artefactos, abrí ventanas, cerrá la llave de paso y salí. Llamá a tu distribuidora de gas o al 911. Cuando esté controlado, pedí un gasista matriculado desde acá.",
+ med:"<b>Llamá ya al 107 o al 911.</b>El 107 es el SAME, emergencias médicas de la Ciudad de Buenos Aires; el 911 funciona en todo el país. Esta plataforma no reemplaza la atención de emergencia.",
+ fuego:"<b>Si hay humo o fuego, salí del lugar.</b>Llamá a los bomberos al 100 o al 911. Si podés hacerlo sin riesgo, bajá la térmica general. Cuando esté controlado, pedí un electricista desde acá."
+};
+const R=[
+ {s:"emer",n:"Olor a gas",t:"es",stop:"gas",k:/olor a gas|huele a gas|p[eé]rdida de gas|fuga de gas|escape de gas/i},
+ {s:"emer",n:"Emergencia médica",t:"es",stop:"med",k:/no respira|desmay|inconsciente|infarto|convuls|sangra mucho|hemorragia|accidente/i},
+ {s:"emer",n:"Inundación o caño roto",t:"ne",urg:1,d:"Caños reventados y pérdidas grandes, de guardia.",k:/se inund|inundaci|ca[nñ]o roto|revent|sale mucha agua|chorro de agua/i,
+  qs:[["¿Pudiste cerrar la llave de paso?",[["Sí",1.5],["No",1.5],["No sé dónde está",2]]]]},
+ {s:"emer",n:"Sin luz o chispas",t:"es",urg:1,d:"Cortes, cortocircuitos y tableros, de guardia.",k:/chispa|humo|olor a quemado|se quem[oó]|sin luz|corte de luz|cortocircuito/i,
+  qs:[["¿Hay humo, fuego o chispas ahora?",[["Sí",0,"fuego"],["No",1.5]]]]},
+ {s:"emer",n:"Cerrajería urgente",t:"es",urg:1,d:"Quedaste afuera o se trabó la puerta.",k:/qued[eé] afuera|no puedo entrar|perd[ií] (las )?llaves|se rompi[oó] la llave|puerta trabada|me encerr/i,
+  qs:[["¿Qué cerradura es?",[["Común",1],["De seguridad o multipunto",2]]]]},
+ {s:"tras",n:"Mudanza",t:"cot",d:"Mudanzas completas con camión y personal.",k:/mudanza|mudarme|mudar/i,
+  qs:[["¿De qué tamaño es la mudanza?",[["Monoambiente",0],["2 o 3 ambientes",0],["Casa grande",0]]],["¿Hay escaleras sin ascensor?",[["No",0],["Sí",0]]]]},
+ {s:"tras",n:"Traslado de mascotas",t:"cot",d:"Al veterinario, a la peluquería o de viaje.",k:/llevar (a )?mi (perro|gato|mascota)|traslado de (mi )?mascota/i,
+  qs:[["¿Adónde hay que llevarla?",[["Al veterinario",0],["A la peluquería",0],["A otra casa o ciudad",0]]]]},
+ {s:"tras",n:"Flete",t:"cot",d:"Muebles, electrodomésticos y materiales.",k:/flete|fletero|trasladar (un|una|unos|unas)|llevar (un|una|unos|unas) (mueble|heladera|cama|sill|mesa|lavarropas|caja)/i,
+  qs:[["¿Qué hay que llevar?",[["Un mueble o electrodoméstico",0],["Varias cosas",0],["Materiales de obra",0]]],["¿A qué distancia?",[["Mismo barrio",0],["Dentro de CABA o GBA",0],["Más lejos",0]]]]},
+ {s:"tras",n:"Traslado de personas",t:"cot",d:"Turnos médicos, aeropuertos y movilidad reducida.",k:/traslado|llevar a (mi|una|un) |remis|turno m[eé]dico|aeropuerto|terminal de [oó]mnibus|silla de ruedas/i,
+  qs:[["¿Qué tipo de traslado?",[["A un turno médico",0],["Aeropuerto o terminal",0],["Persona con movilidad reducida",0]]]]},
+ {s:"masc",n:"Paseo de perros",t:"cot",d:"Paseos diarios o por semana.",k:/pase(o|ar|ador)|sacar a pasear/i,
+  qs:[["¿Con qué frecuencia?",[["Un paseo",0],["Varios por semana",0],["Todos los días",0]]]]},
+ {s:"masc",n:"Cuidado y guardería",t:"cot",d:"Cuidado en casa mientras no estás.",k:/guarder[ií]a|cuid(ar|en|e) a mi (perro|gato)|cuidado de (mi )?(perro|gato|mascota)|me voy de vacaciones/i,
+  qs:[["¿Dónde?",[["En mi casa",0],["En la casa del cuidador",0]]]]},
+ {s:"masc",n:"Baño y peluquería",t:"cot",d:"Baño, corte y uñas a domicilio.",k:/ba[nñ](o|ar) (a |al |de |para )?(mi |el )?(perro|gato)|peluquer[ií]a canina|corte de u[nñ]as/i,
+  qs:[["¿Qué tamaño tiene tu mascota?",[["Chica",0],["Mediana",0],["Grande",0]]]]},
+ {s:"masc",n:"Veterinaria a domicilio",t:"cot",d:"Consultas y vacunas en tu casa.",k:/veterinari|vacuna(r)? (a )?(mi )?(perro|gato)|(perro|gato) (est[aá] )?enferm/i,
+  qs:[["¿Qué necesitás?",[["Consulta",0],["Vacunas",0],["Control",0]]]]},
+ {s:"pers",n:"Enfermería",t:"es",d:"Inyecciones, curaciones y controles.",k:/enfermer|inyecci|curaci|presi[oó]n|glucemia|suero|sonda/i,
+  qs:[["¿Qué necesitás?",[["Inyección",1],["Curación",1],["Control de presión o glucemia",1]]],["¿Tenés indicación médica?",[["Sí",0],["No",0]]]]},
+ {s:"pers",n:"Cuidado y acompañamiento",t:"ne",d:"Acompañantes por horas, de día o de noche.",k:/cuidad|acompa[nñ]|adulto mayor|anciano|abuel/i,
+  qs:[["¿Por cuántas horas?",[["4 horas",4],["8 horas",8],["Noche completa",10]]],["¿Quién necesita el cuidado?",[["Adulto mayor",0],["Persona con movilidad reducida",0],["Niño o niña",0]]]]},
+ {s:"pers",n:"Peluquería y estética",t:"cot",d:"Corte, manicuría y masajes a domicilio.",k:/peluquer|corte de pelo|manicur|depila|maquilla|est[eé]tica|masaje/i,
+  qs:[["¿Qué servicio?",[["Peluquería",0],["Manicuría",0],["Depilación",0],["Masajes",0]]]]},
+ {s:"hogar",n:"Plomería",t:"ne",d:"Pérdidas, canillas, inodoros y destapaciones.",k:/agua|p[eé]rdida|canilla|grifer|inodoro|mochila|pileta|ca[nñ]er|destap|bidet|ducha|tanque|llave de paso/i,
+  qs:[["¿Qué está pasando?",[["Pérdida de agua",1.5],["Canilla o grifería",1.5],["Inodoro o mochila",1.5],["Destapación",1.5],["Instalación nueva",2]]],["¿La cañería se ve?",[["A la vista",0],["Dentro de la pared",1.5],["No sé",.5]]]]},
+ {s:"hogar",n:"Gas",t:"es",d:"Calefones, cocinas y estufas con gasista matriculado.",k:/gas|calef[oó]n|termotanque|cocina|horno|estufa|anafe/i,
+  qs:[["¿Hay olor a gas ahora?",[["Sí",0,"gas"],["No",0]]],["¿Qué necesitás?",[["Instalar calefón o termotanque",3.5],["Instalar cocina u horno",2.5],["Estufa de tiro balanceado",3],["Revisión de artefactos",2.5]]]]},
+ {s:"hogar",n:"Electricidad",t:"es",d:"Térmicas, enchufes, luminarias y circuitos.",k:/luz|enchufe|tomacorriente|t[eé]rmica|disyuntor|cable|el[eé]ctric|ventilador|l[aá]mpara|tablero/i,
+  qs:[["¿Qué está pasando?",[["Salta la térmica",1],["Enchufe o llave",.5],["Luminaria o ventilador",1.5],["Boca o circuito nuevo",2]]],["¿Cuántos puntos hay que tocar?",[["Uno",0],["Dos o tres",1],["Más de tres",2]]]]},
+ {s:"hogar",n:"Aire acondicionado",t:"es",d:"Instalación, service y desinstalación de splits.",k:/aire acond|\baire\b|split|frigor/i,
+  qs:[["¿Qué necesitás?",[["Instalar un split",6],["Service o limpieza",1.5],["No enfría o pierde agua",1.5],["Desinstalar",5]]],["¿Hace falta trabajar en altura?",[["No",0],["Sí, con silleta",1.5]]]]},
+ {s:"hogar",n:"Instalaciones y armado",t:"ne",d:"Televisores, estantes, cuadros, cortinas y muebles.",k:/\btv\b|televisor|\btele\b|colgar|cuadro|estante|repisa|cortina|barral|soporte|armar|armado|mueble|espejo|amurar/i,
+  qs:[["¿Qué necesitás?",[["Colgar un televisor",1.5],["Estantes o repisas",1],["Cuadros, espejos o cortinas",1],["Armar un mueble",2]]],["¿De qué es la pared?",[["Ladrillo u hormigón",0],["Durlock",1],["No sé",.5]]],["¿Hay que ocultar cables?",[["No",0],["Sí, con canaleta",1]]]]},
+ {s:"hogar",n:"Electrodomésticos",t:"es",d:"Heladeras, lavarropas y más. Repuestos aparte.",k:/heladera|freezer|lavarropas|secarropas|microondas|lavavajillas|electrodom/i,
+  qs:[["¿Qué le pasa?",[["No enciende",1],["Hace ruido o pierde agua",1.5],["No enfría o no calienta",1.5]]]]},
+ {s:"hogar",n:"Albañilería",t:"ne",d:"Revoques, humedad, grietas, cerámicos y contrapisos.",k:/revo(c|qu)|rebo(c|qu)|pared|humedad|grieta|fisura|rajadura|contrapiso|carpeta|cer[aá]mic|azulejo|porcelanato|ladrillo|alba[nñ]il/i,
+  qs:[["¿Qué trabajo es?",[["Revoque o reparación de pared",0],["Humedad o grietas",1],["Colocar cerámicos",0],["Contrapiso o carpeta",0]]],["¿Qué superficie, más o menos?",[["Hasta 3 m²",4],["De 3 a 10 m²",10],["Más de 10 m²",0,"V"]]],["¿Dónde?",[["Interior",0],["Exterior a nivel del piso",0],["Exterior en altura",2]]]]},
+ {s:"hogar",n:"Pintura",t:"ne",d:"Ambientes, paredes, rejas y frentes.",k:/pint(ar|ura|or)/i,
+  qs:[["¿Qué hay que pintar?",[["Una pared o un detalle",3],["Un ambiente",8],["Dos o más ambientes",0,"V"],["Frente o exterior",0,"V"]]],["¿Hay que reparar antes?",[["No",0],["Sí, grietas o humedad",3]]]]},
+ {s:"hogar",n:"Techos",t:"ne",d:"Goteras, membranas y canaletas.",k:/techo|gotera|membrana|\bteja|azotea|terraza/i,
+  qs:[["¿Qué pasa?",[["Gotera puntual",3],["Limpiar canaletas",2],["Membrana nueva",0,"V"]]]]},
+ {s:"hogar",n:"Cerrajería",t:"es",d:"Cambio de cerraduras y llaves.",k:/cerradura|cerrajer|candado|traba de puerta|bocallave/i,
+  qs:[["¿Qué necesitás?",[["Cambiar una cerradura",1],["Instalar cerradura de seguridad",2],["Arreglar una traba",1]]]]},
+ {s:"hogar",n:"Carpintería",t:"ne",d:"Puertas, ventanas, persianas y muebles.",k:/carpinter|puerta|ventana|placard|bisagra|madera|persiana/i,
+  qs:[["¿Qué necesitás?",[["Ajustar una puerta o ventana",1],["Arreglar una persiana",1.5],["Un mueble a medida",0,"V"]]]]},
+ {s:"hogar",n:"Limpieza",t:"ne",d:"Limpieza general, de vidrios y final de obra.",k:/limpi(ar|eza)|final de obra/i,
+  qs:[["¿Qué tipo de limpieza?",[["General",3],["Vidrios",2],["Final de obra",6]]],["¿Qué tamaño tiene el lugar?",[["Hasta 2 ambientes",0],["3 o 4 ambientes",2],["Más grande",4]]]]},
+ {s:"hogar",n:"Jardinería",t:"ne",d:"Corte de pasto, poda y mantenimiento.",k:/jard[ií]n|pasto|c[eé]sped|poda|[aá]rbol|plantas|parque/i,
+  qs:[["¿Qué necesitás?",[["Cortar el pasto",2],["Poda",3],["Mantenimiento general",3]]],["¿Qué tamaño tiene?",[["Chico",0],["Mediano",1],["Grande",3]]]]}
+];
+const GEN={
+ hogar:{s:"hogar",n:"Otro trabajo del hogar",t:"ne",gen:1,qs:[["¿Qué tan grande te parece el trabajo?",[["Chico, un rato",1],["Mediano, medio día",4],["Grande o no sé",0,"V"]]]]},
+ pers:{s:"pers",n:"Otro servicio personal",t:"cot",gen:1,qs:[]},
+ masc:{s:"masc",n:"Otro servicio para mascotas",t:"cot",gen:1,qs:[]},
+ tras:{s:"tras",n:"Otro traslado",t:"cot",gen:1,qs:[]}
+};
+const ICON={};document.querySelectorAll(".sect").forEach(b=>{ICON[b.dataset.s]=b.querySelector("svg").outerHTML});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>"$"+Math.round(n).toLocaleString("es-AR");
-const card=r=>`<div class="r"><svg viewBox="0 0 52 52" aria-hidden="true">${r.icon}</svg><h3>${r.n}</h3><p>${r.d}</p><span class="tag">${r.t==="ne"?"Mano de obra general":"Profesional matriculado"}</span></div>`;
-const soon=(n,d)=>`<div class="r soon"><h3>${n}</h3><p>${d}</p><span class="tag">A definir</span></div>`;
-const GR=[["Servicios para el hogar","Mano de obra general y profesionales matriculados",Object.values(R).filter(r=>!r.g).map(card).join("")],
- ["Servicios personales","Enfermería y más servicios a definir",Object.values(R).filter(r=>r.g==="pers").map(card).join("")+soon("Más servicios personales","Próximamente.")],
- ["Servicios para mascotas","A definir",soon("Servicios para mascotas","Próximamente.")]];
-$("groups").innerHTML=GR.map(([n,s,c])=>`<div class="grp"><h3>${n} <small>${s}</small></h3><div class="rgrid">${c}</div></div>`).join("");
-$("rr").innerHTML=Object.values(R).map(r=>`<option>${r.n}</option>`).join("");
-let st={};
+const tagOf=r=>r.urg?"Guardia 24 h":r.t==="ne"?"Mano de obra general":r.t==="es"?"Profesional matriculado":"Precio a definir";
+$("groups").innerHTML=Object.entries(SECT).map(([id,S])=>`<div class="grp"><h3>${S.n} <small>${S.sub}</small></h3><div class="rgrid">${R.filter(r=>r.s===id&&!r.stop).map(r=>`<div class="r">${ICON[id]}<h3>${r.n}</h3><p>${r.d}</p><span class="tag">${tagOf(r)}</span></div>`).join("")}${id==="emer"?`<div class="r soon"><h3>Gas o emergencia médica</h3><p>Te indicamos a quién llamar primero: 911, 107 o tu distribuidora de gas.</p></div>`:""}</div></div>`).join("");
+$("rr").innerHTML=R.filter(r=>!r.stop).map(r=>`<option>${esc(r.n)}</option>`).join("");
+let st={},files=[],chosen=null;
+function setSect(s){document.querySelectorAll(".sect").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));$("plabel").textContent=s?SECT[s].q:"¿Qué necesitás resolver?"}
+function hours(){if(!st.r||st.vis)return 1;let h=0;(st.r.qs||[]).forEach((q,i)=>{if(st.a[i]!=null)h+=q[1][st.a[i]][1]||0});return Math.max(1,h)}
+function price(){return st.r.t==="cot"?null:Math.round(hours()*RATE[st.r.t]/500)*500}
 function ticket(){
-  const r=st.r;const rows=[["Rubro",r?r.n:""],["Problema",st.txt||""]];
-  if(r)r.qs.forEach((q,i)=>rows.push([q[0].replace(/^¿|\?$/g,""),st.a[i]!=null?q[1][st.a[i]][0]:""]));
-  rows.push(["Para cuándo",st.cu||""],["Zona",st.zo||""]);
-  const h=hours();rows.push(["Horas estimadas",st.done?String(h).replace(".",",")+" h":""]);
+  const r=st.r;const rows=[["Grupo",r?SECT[r.s].n:st.sec?SECT[st.sec].n:""],["Servicio",r?(st.vis?"Visita de diagnóstico · "+r.n:r.n):""],["Pedido",st.txt||""]];
+  if(r&&r.qs)r.qs.forEach((q,i)=>{if(st.a[i]!=null)rows.push([q[0].replace(/^¿|\?$/g,""),q[1][st.a[i]][0]])});
+  rows.push(["Para cuándo",st.cu||""],["Zona",st.zo||""],["Adjuntos",files.length?files.filter(f=>f.v).length+" video(s), "+files.filter(f=>!f.v).length+" foto(s)":"Sin adjuntos"]);
+  if(r&&r.t!=="cot")rows.push(["Horas estimadas",st.done?String(hours()).replace(".",",")+" h":""]);
   $("tdl").innerHTML=rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
-  $("tprice").textContent=st.done?money(price()):"$ —";
+  const p=st.done&&r?price():undefined;
+  $("tprice").textContent=st.done&&r?(p==null?"A cotizar":money(p)):"$ —";
+  $("psmall").textContent=st.done&&r&&p==null?"El profesional te envía su precio: este rubro todavía no tiene valor de referencia.":st.vis?"Valor de la visita: el profesional te pasa el presupuesto final.":"Valor estimado de mano de obra. Materiales aparte.";
   $("ticket").classList.toggle("done",!!st.done);
 }
-function hours(){if(!st.r)return 0;let h=0;st.r.qs.forEach((q,i)=>{if(st.a[i]!=null)h+=Math.max(0,q[1][st.a[i]][1])});return Math.max(1,h)}
-function price(){return Math.round(hours()*RATE[st.r.t]/1000)*1000}
-function chips(label,opts,sel,fn,id){
+function chips(label,opts,sel,fn){
   const w=document.createElement("div");w.className="q";
   w.innerHTML=`<p>${esc(label)}</p><div class="chips">${opts.map((o,i)=>`<button type="button" class="chip" aria-pressed="${sel===i}" data-i="${i}">${esc(o)}</button>`).join("")}</div>`;
-  w.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>fn(+b.dataset.i)));
-  return w;
+  w.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>fn(+b.dataset.i)));return w;
 }
+function box(cls,html){const d=document.createElement("div");d.className=cls;d.innerHTML=html;return d}
+function pick(r){st.r=r;st.sec=r.s;st.a=[];st.cu=st.zo=null;st.done=st.pub=st.vis=false;if(!st.txt)st.txt=r.n;setSect(r.s);render()}
 function render(){
   const m=$("msgs");m.innerHTML="";ticket();
-  if(!st.txt)return;
-  if(!st.r){const ops=Object.values(R);m.append(chips("No terminé de entender. ¿Qué tipo de trabajo es?",ops.map(r=>r.n).concat(["Otro / no sé"]),null,i=>{st.r=i<ops.length?ops[i]:DIAG;st.a=[];render()}));return}
-  const r=st.r;
-  for(let i=0;i<r.qs.length;i++){
-    const q=r.qs[i];
-    m.append(chips(q[0],q[1].map(o=>o[0]),st.a[i],v=>{st.a[i]=v;st.a.length=i+1;st.cu=st.zo=null;st.done=false;st.pub=false;render()}));
-    if(st.a[i]==null)return;
-    if(q[1][st.a[i]][1]<0){const al=document.createElement("div");al.className="alert";al.innerHTML='Si hay olor a gas: no prendas luces ni artefactos, abrí ventanas, cerrá la llave de paso y salí. Llamá a tu distribuidora de gas o a emergencias al <b>911</b>. Cuando esté resuelto, podés volver a pedir un gasista.';m.append(al);return}
+  if(!st.r){
+    if(!st.txt&&!st.sec)return;
+    if(!st.sec){m.append(chips("No terminé de entender. ¿En qué grupo entra tu pedido?",Object.values(SECT).map(s=>s.n),null,i=>{st.sec=Object.keys(SECT)[i];setSect(st.sec);render()}));return}
+    const list=R.filter(r=>r.s===st.sec);const opts=list.concat(GEN[st.sec]?[GEN[st.sec]]:[]);
+    m.append(chips(st.txt?"¿Cuál de estos servicios se parece más a lo que necesitás?":SECT[st.sec].q+" Tocá una opción o escribilo arriba.",opts.map(r=>r.n),null,i=>pick(opts[i])));return;
   }
-  m.append(chips("¿Para cuándo lo necesitás?",CUANDO,CUANDO.indexOf(st.cu),v=>{st.cu=CUANDO[v];st.done=false;render()}));
-  if(!st.cu)return;
+  const r=st.r;
+  if(r.stop){m.append(box("alert",STOP[r.stop]));return}
+  m.append(box("der",`Te derivamos a <b>${esc(SECT[r.s].n)} · ${esc(r.n)}</b>${r.urg?", con profesionales de guardia.":r.t==="es"?", con un profesional matriculado.":"."}`));
+  const qs=r.qs||[];
+  for(let i=0;i<qs.length;i++){
+    const q=qs[i];
+    m.append(chips(q[0],q[1].map(o=>o[0]),st.a[i],v=>{st.a[i]=v;st.a.length=i+1;st.cu=st.zo=null;st.done=st.pub=false;render()}));
+    if(st.a[i]==null)return;
+    const fl=q[1][st.a[i]][2];
+    if(fl&&STOP[fl]){m.append(box("alert",STOP[fl]));return}
+  }
+  st.vis=qs.some((q,i)=>st.a[i]!=null&&q[1][st.a[i]][2]==="V");
+  if(r.urg){st.cu="Ahora, de guardia"}else{
+    m.append(chips("¿Para cuándo lo necesitás?",CUANDO,CUANDO.indexOf(st.cu),v=>{st.cu=CUANDO[v];st.done=false;render()}));
+    if(!st.cu)return;
+  }
   m.append(chips("¿En qué zona estás?",ZONAS,ZONAS.indexOf(st.zo),v=>{st.zo=ZONAS[v];st.done=true;render()}));
   if(!st.done)return;
-  const s=document.createElement("div");s.className="q";
-  s.innerHTML=`<p>Listo. Valor estimado de mano de obra: ${money(price())}. ${r.n==="Enfermería y cuidado"?"La plataforma no da indicaciones de salud: solo arma el pedido. ":""}${r===DIAG?"Un profesional va a ver el trabajo y te pasa el presupuesto final antes de empezar. ":""}${st.cu==="Hoy mismo"?"Las urgencias pueden tener un recargo. ":""}Dejá tus datos para publicar el pedido.</p>`;
-  m.append(s);
-  if(st.pub){const ok=document.createElement("div");ok.className="ok";ok.textContent="Pedido de prueba listo. En la versión real, los profesionales de tu zona lo reciben y te escriben por WhatsApp.";m.append(ok);return}
+  const p=price();
+  let msg=p==null?`Listo. Este servicio todavía no tiene valor de referencia: los profesionales que lo acepten te envían su precio.`:st.vis?`Por el tamaño del trabajo, primero va un profesional a verlo. Visita de diagnóstico: ${money(p)}. Después te pasa el presupuesto final.`:`Listo. Valor estimado de mano de obra: ${money(p)}.`;
+  if(r.urg)msg+=" Las urgencias pueden tener un recargo, todavía a definir.";
+  else if(st.cu==="Hoy mismo")msg+=" Los pedidos para hoy pueden tener un recargo.";
+  if(r.s==="pers")msg+=" La plataforma no da indicaciones de salud: solo arma el pedido.";
+  if(!files.length)msg+=" Si podés, sumá fotos o videos arriba: ayudan al profesional.";
+  m.append(box("q",`<p>${esc(msg)} Dejá tus datos para publicar el pedido.</p>`));
+  if(st.pub){m.append(box("ok","Pedido de prueba listo. En la versión real, los profesionales de tu zona lo reciben con tus fotos y videos, y te escriben por WhatsApp."));return}
   const f=document.createElement("form");f.className="pub";
   f.innerHTML='<input id="pn" required placeholder="Nombre" autocomplete="name"><input id="pt" required placeholder="WhatsApp" inputmode="tel" autocomplete="tel"><input id="pe" type="email" placeholder="Email" autocomplete="email"><button class="btn" type="submit">Publicar pedido</button>';
-  f.addEventListener("submit",e=>{e.preventDefault();st.pub=true;render()});
-  m.append(f);
+  f.addEventListener("submit",e=>{e.preventDefault();st.pub=true;render()});m.append(f);
 }
+function detect(t){return R.find(r=>r.k.test(t))||null}
 function start(){
-  const txt=$("prob").value.trim();if(!txt){$("prob").focus();return}
-  st={txt,a:[],r:Object.values(R).find(r=>r.k.test(txt))||null};
+  const txt=$("prob").value.trim();if(!txt){if(st.sec){st={sec:st.sec,a:[]};render()}else $("prob").focus();return}
+  const r=detect(txt);st={txt,a:[],sec:r?r.s:chosen,r:null};
   $("tnum").textContent="N.º "+String(Math.floor(Math.random()*9000)+1000);
-  render();
+  if(r)pick(r);else{setSect(st.sec);render()}
 }
+document.querySelectorAll(".sect").forEach(b=>b.addEventListener("click",()=>{const s=b.dataset.s;chosen=s;st={sec:s,a:[],txt:""};$("prob").value="";$("prob").placeholder=s==="emer"?"Ej.: se reventó un caño y sale mucha agua":"Contanos con tus palabras";setSect(s);render();$("msgs").scrollIntoView({block:"nearest",behavior:"smooth"})}));
 $("go").addEventListener("click",start);
 $("prob").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();start()}});
+function drawFiles(){
+  $("thumbs").innerHTML=files.map((f,i)=>`<div class="th">${f.v?`<video src="${f.u}" muted playsinline></video><span>Video</span>`:`<img src="${f.u}" alt="Foto adjunta ${i+1}">`}<button type="button" data-i="${i}" aria-label="Quitar adjunto ${i+1}">×</button></div>`).join("");
+  $("thumbs").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{const f=files.splice(+b.dataset.i,1)[0];URL.revokeObjectURL(f.u);drawFiles();render()}));
+}
+$("fin").addEventListener("change",e=>{
+  let skipped=0;
+  for(const f of e.target.files){
+    if(files.length>=8||f.size>50*1024*1024||!/^(image|video)\//.test(f.type)){skipped++;continue}
+    files.push({u:URL.createObjectURL(f),v:f.type.startsWith("video/")});
+  }
+  e.target.value="";
+  $("fnote").textContent=skipped?`No se sumaron ${skipped} archivo(s): solo fotos o videos, hasta 8 archivos de 50 MB.`:"Opcional. Ayudan al profesional a entender el trabajo. Hasta 8 archivos, 50 MB cada uno.";
+  drawFiles();render();
+});
 $("reg").addEventListener("submit",e=>{e.preventDefault();$("regok").innerHTML='<div class="ok">Registro de prueba recibido. En la versión real te contactamos para validar tus datos.</div>'});
-start();st.a=[0,0];st.cu="Esta semana";st.zo="CABA";st.done=true;render();
+start();st.a=[0,1,0];st.cu="Esta semana";st.zo="CABA";st.done=true;render();
 }
 </script>
 </body>
