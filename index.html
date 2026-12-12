@@ -112,6 +112,9 @@ form.pub input{min-height:44px;font:16px "Open Sans",sans-serif;padding:0 12px;b
 .pm{display:flex;flex-direction:column;gap:6px}.pm p{margin:0;padding:8px 12px;border-radius:12px;max-width:85%;font-size:15px}
 .pm p.mp{background:var(--tint);align-self:flex-start}.pm p.mc{background:#0A1A45;color:#fff;align-self:flex-end}.pm p.ms{background:#fff4e5;color:#7a3a00;align-self:stretch;max-width:none;font-size:14px}
 .pf{display:flex;gap:8px}.pf input{flex:1;min-height:44px;font:16px "Open Sans",sans-serif;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.lnk{background:none;border:0;padding:0;margin-left:4px;color:#1F5BB5;text-decoration:underline;font:600 15px "Open Sans",sans-serif;cursor:pointer;min-height:32px}
+.rt{font-size:14px;color:var(--soft)}.stars{color:#FF7A00;letter-spacing:1px}
+.refs summary{cursor:pointer;font-weight:600;font-size:14px;color:#1F5BB5;min-height:28px}.refs p{margin:6px 0 0;font-size:14px;font-style:italic;color:var(--soft)}
 .der{background:#eef3fd;color:#0A1A45;border-radius:12px;padding:10px 14px;font-size:15px}
 </style>
 <header class="hero band" id="inicio"><div class="wrap">
@@ -325,8 +328,8 @@ const R=[
   qs:[["¿Qué necesitás?",[["Colgar un televisor",1.5],["Estantes o repisas",1],["Cuadros, espejos o cortinas",1],["Armar un mueble",2]]],["¿De qué es la pared?",[["Ladrillo u hormigón",0],["Durlock",1],["No sé",.5]]],["¿Hay que ocultar cables?",[["No",0],["Sí, con canaleta",1]]]]},
  {s:"hogar",n:"Electrodomésticos",t:"es",d:"Heladeras, lavarropas y más. Repuestos aparte.",k:/heladera|freezer|lavarropas|secarropas|microondas|lavavajillas|electrodom/i,
   qs:[["¿Qué le pasa?",[["No enciende",1],["Hace ruido o pierde agua",1.5],["No enfría o no calienta",1.5]]]]},
- {s:"hogar",n:"Albañilería",t:"ne",d:"Revoques, humedad, grietas, cerámicos y contrapisos.",k:/revo(c|qu)|rebo(c|qu)|pared|humedad|grieta|fisura|rajadura|contrapiso|carpeta|cer[aá]mic|azulejo|porcelanato|ladrillo|alba[nñ]il/i,
-  qs:[["¿Qué trabajo es?",[["Revoque o reparación de pared",0],["Humedad o grietas",1],["Colocar cerámicos",0],["Contrapiso o carpeta",0]]],["¿Qué superficie, más o menos?",[["Hasta 3 m²",4],["De 3 a 10 m²",10],["Más de 10 m²",0,"V"]]],["¿Dónde?",[["Interior",0],["Exterior a nivel del piso",0],["Exterior en altura",2]]]]},
+ {s:"hogar",n:"Albañilería",t:"ne",d:"Revoques, humedad, cerámicos, contrapisos y cambios de puertas.",k:/corrediza|embutid|vano|demoler|romper (la |una )?pared|revo(c|qu)|rebo(c|qu)|pared|humedad|grieta|fisura|rajadura|contrapiso|carpeta|cer[aá]mic|azulejo|porcelanato|ladrillo|alba[nñ]il/i,
+  qs:[["¿Qué trabajo es?",[["Revoque o reparación de pared",0],["Humedad o grietas",1],["Colocar cerámicos",0],["Contrapiso o carpeta",0],["Cambiar una puerta o abrir un vano",0,"V"]]],["¿Qué superficie, más o menos?",[["Hasta 3 m²",4],["De 3 a 10 m²",10],["Más de 10 m²",0,"V"]]],["¿Dónde?",[["Interior",0],["Exterior a nivel del piso",0],["Exterior en altura",2]]]]},
  {s:"hogar",n:"Pintura",t:"ne",d:"Ambientes, paredes, rejas y frentes.",k:/pint(ar|ura|or)/i,
   qs:[["¿Qué hay que pintar?",[["Una pared o un detalle",3],["Un ambiente",8],["Dos o más ambientes",0,"V"],["Frente o exterior",0,"V"]]],["¿Hay que reparar antes?",[["No",0],["Sí, grietas o humedad",3]]]]},
  {s:"hogar",n:"Techos",t:"ne",d:"Goteras, membranas y canaletas.",k:/techo|gotera|membrana|\bteja|azotea|terraza/i,
@@ -375,9 +378,14 @@ function chips(label,opts,sel,fn){
   w.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>fn(+b.dataset.i)));return w;
 }
 function box(cls,html){const d=document.createElement("div");d.className=cls;d.innerHTML=html;return d}
-function pick(r){st.r=r;st.sec=r.s;st.a=[];st.cu=st.zo=null;st.done=st.pub=st.vis=false;if(!st.txt)st.txt=r.n;setSect(r.s);render()}
+function pick(r){st.r=r;st.sec=r.s;st.a=[];st.cu=st.zo=null;st.done=st.pub=st.vis=st.chg=false;st.cand=null;st.pros=null;st.sel=null;st.paid=st.fin=false;if(!st.txt)st.txt=r.n;setSect(r.s);render()}
+function save(){if(!st.pub||!st.num)return;try{const o=Object.assign({},st,{r:st.r?R.indexOf(st.r):-1,cand:null});localStorage.setItem("cs-pedido-"+st.num,JSON.stringify(o))}catch(_){}}
 function render(){
-  const m=$("msgs");m.innerHTML="";ticket();
+  const m=$("msgs");m.innerHTML="";ticket();save();
+  if(st.cand&&!st.r){
+    const c=st.cand;
+    m.append(chips("Tu pedido puede ser para más de un tipo de profesional. ¿Cuál necesitás?",c.map(r=>r.n+" ("+SECT[r.s].n.replace("Servicios ","").replace("para el ","")+")").concat(["Ninguno de estos"]),null,i=>{if(i<c.length)pick(c[i]);else{st.cand=null;st.sec=null;render()}}));return;
+  }
   if(!st.r){
     if(!st.txt&&!st.sec)return;
     if(!st.sec){m.append(chips("No terminé de entender. ¿En qué grupo entra tu pedido?",Object.values(SECT).map(s=>s.n),null,i=>{st.sec=Object.keys(SECT)[i];setSect(st.sec);render()}));return}
@@ -386,7 +394,10 @@ function render(){
   }
   const r=st.r;
   if(r.stop){m.append(box("alert",STOP[r.stop]));return}
-  m.append(box("der",`Te derivamos a <b>${esc(SECT[r.s].n)} · ${esc(r.n)}</b>${r.urg?", con profesionales de guardia.":r.t==="es"?", con un profesional matriculado.":"."}`));
+  const dv=box("der",`Te derivamos a <b>${esc(SECT[r.s].n)} · ${esc(r.n)}</b>${r.urg?", con profesionales de guardia.":r.t==="es"?", con un profesional matriculado.":"."} `);
+  if(!st.pub){const cb=document.createElement("button");cb.type="button";cb.className="lnk";cb.textContent=st.chg?"Cancelar":"¿Necesitás otro tipo de profesional? Cambiar";cb.addEventListener("click",()=>{st.chg=!st.chg;render()});dv.append(cb)}
+  m.append(dv);
+  if(st.chg){const ol=R.filter(x=>x.s===r.s&&x!==r&&!x.stop);m.append(chips("Elegí el profesional que necesitás:",ol.map(x=>x.n).concat(["Otro grupo de servicios"]),null,i=>{if(i<ol.length)pick(ol[i]);else{st.r=null;st.sec=null;st.chg=false;render()}}));return}
   const qs=r.qs||[];
   for(let i=0;i<qs.length;i++){
     const q=qs[i];
@@ -395,7 +406,7 @@ function render(){
     if(st.a[i]==null)return;
     const fl=opts[st.a[i]][2];
     if(fl&&STOP[fl]){m.append(box("alert",STOP[fl]));return}
-    if(fl==="O")break;
+    if(fl==="O"||fl==="V")break;
   }
   st.otro=qs.length>0&&r.t!=="cot"&&st.a[0]===qs[0][1].length;
   st.vis=!st.otro&&qs.some((q,i)=>st.a[i]!=null&&q[1][st.a[i]]&&q[1][st.a[i]][2]==="V");
@@ -412,10 +423,17 @@ function render(){
   if(r.s==="pers")msg+=" La plataforma no da indicaciones de salud: solo arma el pedido.";
   if(!files.length)msg+=" Si podés, sumá fotos o videos arriba: ayudan al profesional.";
   m.append(box("q",`<p>${esc(msg)}</p><p class="note" style="font-weight:400">No te pedimos datos personales: los profesionales ven tu pedido, el barrio y los adjuntos. Tu nombre, teléfono y dirección se comparten recién cuando confirmás y pagás.</p>`));
-  if(!st.pub){const b=document.createElement("button");b.className="btn";b.type="button";b.textContent=p==null?"Pedir presupuestos":"Enviar pedido";b.addEventListener("click",()=>{st.pub=true;st.pros=mkPros(p);render()});m.append(b);return}
-  m.append(box("der",p==null?`Pedido enviado. Estos profesionales cercanos te respondieron con su presupuesto:`:`Pedido enviado. Estos profesionales cercanos aceptaron el valor:`));
-  st.pros.forEach((pr,i)=>m.append(proCard(pr,i)));
-  m.append(box("sample","Profesionales y respuestas de ejemplo para probar el recorrido."));
+  if(!st.pub){const b=document.createElement("button");b.className="btn";b.type="button";b.textContent=p==null?"Pedir presupuestos":"Enviar pedido";b.addEventListener("click",()=>{st.pub=true;st.pros=mkPros(p);try{history.replaceState(null,"","#pedido-"+st.num)}catch(_){}render()});m.append(b);return}
+  const link=location.href.split("#")[0]+"#pedido-"+st.num;
+  const lk=box("q",`<p>Pedido N.º ${st.num} enviado. Seguilo desde este link, sin cuenta ni contraseña:</p><div class="pf"><input readonly aria-label="Link de seguimiento" value="${esc(link)}"><button type="button" class="chip">Copiar</button></div>`);
+  lk.querySelector("button").addEventListener("click",e=>{const b=e.currentTarget;try{navigator.clipboard.writeText(link).then(()=>{b.textContent="Copiado"},()=>{lk.querySelector("input").select()})}catch(_){lk.querySelector("input").select()}});
+  m.append(lk);
+  m.append(box("der",p==null?`Estos profesionales cercanos te respondieron con su presupuesto. Compará puntuación, referencias, distancia y precio, y elegí el que más te convenga.`:`Estos profesionales cercanos aceptaron el valor. Compará puntuación, referencias y distancia, y elegí el que más te convenga.`));
+  const SORTS=[["Más cerca","km"],["Mejor puntuación","st"]].concat(p==null?[["Menor precio","q"]]:[]);
+  m.append(chips("Ordenar por",SORTS.map(x=>x[0]),SORTS.findIndex(x=>x[1]===st.ord),i=>{st.ord=SORTS[i][1];render()}));
+  const ord=st.pros.map((pr,i)=>i);const key=st.ord||"km";ord.sort((a,b)=>{const A=st.pros[a],B=st.pros[b];return key==="st"?B.st-A.st:key==="q"?A.q-B.q:parseFloat(A.km.replace(",","."))-parseFloat(B.km.replace(",","."))});
+  ord.forEach(i=>m.append(proCard(st.pros[i],i)));
+  m.append(box("sample","Profesionales, puntuaciones, reseñas y respuestas de ejemplo para probar el recorrido."));
   if(st.sel==null)return;
   const pr=st.pros[st.sel];
   if(!st.paid){
@@ -434,16 +452,19 @@ const COT={tras:[120000,145000],masc:[15000,18000],pers:[30000,36000]};
 function mkPros(p){
   const r=st.r,role=r.t==="es"?r.n+" · matriculado":r.n,kms=["1,2","2,8","3,5"];
   const base=p!=null?null:r.t!=="cot"?Math.round(Math.max(2,hours())*RATE[r.t]/500)*500:null;
-  return [0,1].map(i=>{
-    const q=p!=null?p:base!=null?Math.round(base*(i?1.15:1)/500)*500:(COT[r.s]||[40000,48000])[i];
-    const first=p!=null?`Hola, acepto el valor de ${money(q)}. Puedo ir ${DIAS[i]}. Si querés, contame algo más o mandame otra foto.`:`Hola, vi tu pedido${files.length?" y los adjuntos":""}. Te paso presupuesto: ${money(q)} de mano de obra. Puedo ${DIAS[i+1]}. ¿Te sirve?`;
-    return {n:"Profesional "+(i+1),role,km:kms[i],q,msgs:[["pro",first]],rep:false};
+  const META=[{st:4.6,tr:12},{st:4.9,tr:41},{st:4.3,tr:5}];
+  const REV=[["Llegó en el horario que acordamos y dejó todo limpio.","Explicó bien qué había que hacer antes de empezar."],["Muy prolijo, resolvió todo en una visita.","Respondió rápido por el chat y cumplió con el precio."],["Buen trabajo, aunque llegó un poco tarde.","Amable y cuidadoso con la casa."]];
+  return [0,1,2].map(i=>{
+    const q=p!=null?p:base!=null?Math.round(base*[1,1.15,.95][i]/500)*500:[...(COT[r.s]||[40000,48000]),Math.round(((COT[r.s]||[40000,48000])[0])*.9/500)*500][i];
+    const first=p!=null?`Hola, acepto el valor de ${money(q)}. Puedo ir ${DIAS[i]}. Si querés, contame algo más o mandame otra foto.`:`Hola, vi tu pedido${files.length?" y los adjuntos":""}. Te paso presupuesto: ${money(q)} de mano de obra. Puedo ${DIAS[(i+1)%4]}. ¿Te sirve?`;
+    return {n:"Profesional "+(i+1),role,km:kms[i],q,st:META[i].st,tr:META[i].tr,rev:REV[i],ver:r.t==="es"?"Identidad y matrícula verificadas":"Identidad verificada",msgs:[["pro",first]],rep:false};
   });
 }
 const PRIV=/\d[\d\s.-]{6,}\d|@|wa\.me|whats?app|instagram|facebook/i;
 function proCard(pr,i){
   const d=document.createElement("div");d.className="pro"+(st.sel===i?" sel":"");
-  d.innerHTML=`<div class="ph"><b>${esc(pr.n)}</b><span>${esc(pr.role)} · a ${pr.km} km</span><b class="pq">${money(pr.q)}</b></div><div class="pm">${pr.msgs.map(([w,t])=>`<p class="${{pro:"mp",cli:"mc",sys:"ms"}[w]}">${esc(t)}</p>`).join("")}</div>`;
+  const stars="★".repeat(Math.round(pr.st))+"☆".repeat(5-Math.round(pr.st));
+  d.innerHTML=`<div class="ph"><b>${esc(pr.n)}</b><span>${esc(pr.role)} · a ${pr.km} km</span><b class="pq">${money(pr.q)}</b></div><div class="rt"><span class="stars" aria-label="${String(pr.st).replace(".",",")} de 5">${stars}</span> <b>${String(pr.st).replace(".",",")}</b> · ${pr.tr} trabajos en la plataforma · ${pr.ver}</div><details class="refs"><summary>Ver referencias</summary>${pr.rev.map(t=>`<p>“${esc(t)}”</p>`).join("")}</details><div class="pm">${pr.msgs.map(([w,t])=>`<p class="${{pro:"mp",cli:"mc",sys:"ms"}[w]}">${esc(t)}</p>`).join("")}</div>`;
   if(st.paid)return d;
   const f=document.createElement("form");f.className="pf";
   f.innerHTML=`<input aria-label="Mensaje para ${esc(pr.n)}" placeholder="Escribile una consulta"><button type="submit" class="chip">Enviar</button>`;
@@ -459,9 +480,9 @@ function proCard(pr,i){
 function detect(t){return R.find(r=>r.k.test(t))||null}
 function start(){
   const txt=$("prob").value.trim();if(!txt){if(st.sec){st={sec:st.sec,a:[]};render()}else $("prob").focus();return}
-  const r=detect(txt);st={txt,a:[],sec:r?r.s:chosen,r:null};
-  $("tnum").textContent="N.º "+String(Math.floor(Math.random()*9000)+1000);
-  if(r)pick(r);else{setSect(st.sec);render()}
+  const ms=R.filter(x=>x.k.test(txt)),r=ms[0]||null;st={txt,a:[],sec:r?r.s:chosen,r:null,num:String(Math.floor(Math.random()*9000)+1000)};
+  $("tnum").textContent="N.º "+st.num;
+  if(r&&(r.s==="emer"||ms.length===1))pick(r);else if(ms.length>1){st.cand=ms.slice(0,4);setSect(null);render()}else{setSect(st.sec);render()}
 }
 document.querySelectorAll(".sect").forEach(b=>b.addEventListener("click",()=>{const s=b.dataset.s;chosen=s;st={sec:s,a:[],txt:""};$("prob").value="";$("prob").placeholder=s==="emer"?"Ej.: se reventó un caño y sale mucha agua":"Contanos con tus palabras";setSect(s);render();$("msgs").scrollIntoView({block:"nearest",behavior:"smooth"})}));
 $("go").addEventListener("click",start);
@@ -481,7 +502,9 @@ $("fin").addEventListener("change",e=>{
   drawFiles();render();
 });
 $("reg").addEventListener("submit",e=>{e.preventDefault();$("regok").innerHTML='<div class="ok">Registro de prueba recibido. En la versión real te contactamos para validar tus datos.</div>'});
-start();st.a=[0,1,0];st.cu="Esta semana";st.zo="CABA";st.done=true;render();
+let restored=false;const hm=location.hash.match(/^#pedido-(\d+)$/);
+if(hm){try{const o=JSON.parse(localStorage.getItem("cs-pedido-"+hm[1])||"null");if(o&&o.r>=0){o.r=R[o.r];st=o;restored=true;$("prob").value=st.txt||"";$("tnum").textContent="N.º "+st.num;setSect(st.sec);render();$("msgs").insertAdjacentHTML("afterbegin",`<div class="der"><b>Seguimiento del pedido N.º ${esc(st.num)}</b>: acá ves las respuestas de los profesionales y el estado de tu pedido.</div>`);setTimeout(()=>$("ticket").scrollIntoView({block:"start"}),50)}}catch(_){}}
+if(!restored){start();st.a=[0,1,0];st.cu="Esta semana";st.zo="CABA";st.done=true;render();}
 }
 </script>
 </body>
