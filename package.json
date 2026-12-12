@@ -1,0 +1,9 @@
+{
+  "name": "central-de-servicios",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "11.1.12",
+    "@netlify/database": "2.0.4"
+  }
+}

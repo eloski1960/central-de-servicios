@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Panel de pedidos</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F3F6FB,#0c1526);--card:light-dark(#fff,#13203a);--ink:light-dark(#0A1A45,#e8eefb);--soft:light-dark(#4A5677,#a9b6cf);--line:light-dark(#D9E0EC,#26365a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Open Sans",system-ui,sans-serif}
+header{background:#0A1A45;color:#fff;padding:14px max(4vw,16px);display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:3px solid #FF7A00}
+header b{font:800 18px "Montserrat",sans-serif;margin-right:auto}
+main{padding:20px max(4vw,16px);max-width:1200px;margin:0 auto}
+h1{font:800 26px/1.1 "Montserrat",sans-serif;margin:0 0 14px}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{min-height:40px;padding:0 16px;border:0;border-radius:8px;background:#FF7A00;color:#0A1A45;font-weight:700;cursor:pointer}
+.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.4)}
+input,select,textarea{min-height:40px;padding:6px 10px;border:2px solid var(--line);border-radius:8px;background:var(--card)}
+.login{max-width:380px;margin:12vh auto;background:var(--card);border-radius:14px;padding:24px;display:grid;gap:12px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar span{color:var(--soft)}
+.list{display:grid;gap:12px}
+.p{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:16px}
+@media(max-width:760px){.p{grid-template-columns:minmax(0,1fr)}}
+.p h2{font:800 17px "Montserrat",sans-serif;margin:0 0 4px}
+.meta{color:var(--soft);font-size:13px}
+.p ul{margin:6px 0;padding-left:18px}
+.price{font:800 20px "Montserrat",sans-serif;color:light-dark(#B54A00,#FFA21F);white-space:nowrap}
+.adj{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.adj a{display:block;width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.adj img,.adj video{width:100%;height:100%;object-fit:cover}
+.side{display:grid;gap:8px;align-content:start}
+.msg{color:#b42318;font-weight:600}
+.ok{color:#0f6a2e;font-weight:600}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;background:#fff1e3;color:#8a3a00;font-size:12px;font-weight:700}
+</style>
+</head>
+<body>
+<header><b>Central de Servicios · Panel de pedidos</b><button class="btn ghost" id="out" type="button" hidden>Salir</button></header>
+<main id="app">
+<form class="login" id="login">
+  <h1>Ingresar</h1>
+  <label for="pw">Contraseña del panel</label>
+  <input id="pw" type="password" autocomplete="current-password" required>
+  <button class="btn" type="submit">Entrar</button>
+  <p class="msg" id="lerr" role="alert"></p>
+</form>
+</main>
+<script>
+{
+const EST={recibido:"Recibido",buscando:"Buscando profesionales",asignado:"Profesional asignado",en_curso:"Trabajo en curso",terminado:"Trabajo terminado",cancelado:"Cancelado"};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>n==null?"A cotizar":"$"+Math.round(n).toLocaleString("es-AR");
+const app=document.getElementById("app");
+let key="";try{key=sessionStorage.getItem("cs-admin")||""}catch(_){}
+let pedidos=[],filtro="";
+async function api(path,opt={}){
+  const r=await fetch(path,{...opt,headers:{"x-admin-key":key,"content-type":"application/json",...(opt.headers||{})}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(d.error||"Error "+r.status),{status:r.status});
+  return d;
+}
+async function cargar(){
+  try{pedidos=await api("/api/admin/pedidos");document.getElementById("out").hidden=false;lista()}
+  catch(e){if(e.status===401||e.status===503){try{sessionStorage.removeItem("cs-admin")}catch(_){}key="";loginView(e.message)}else app.innerHTML=`<p class="msg">${esc(e.message)}</p>`}
+}
+function loginView(err){
+  app.innerHTML=`<form class="login" id="login"><h1>Ingresar</h1><label for="pw">Contraseña del panel</label><input id="pw" type="password" autocomplete="current-password" required><button class="btn" type="submit">Entrar</button><p class="msg" role="alert">${esc(err||"")}</p></form>`;
+  bindLogin();
+}
+function bindLogin(){
+  document.getElementById("login").addEventListener("submit",e=>{e.preventDefault();key=document.getElementById("pw").value;try{sessionStorage.setItem("cs-admin",key)}catch(_){}cargar()});
+}
+function lista(){
+  const vis=pedidos.filter(p=>!filtro||p.estado===filtro);
+  app.innerHTML=`<h1>Pedidos</h1><div class="bar"><select id="f" aria-label="Filtrar por estado"><option value="">Todos los estados</option>${Object.entries(EST).map(([k,v])=>`<option value="${k}" ${k===filtro?"selected":""}>${v}</option>`).join("")}</select><button class="btn" id="re" type="button">Actualizar</button><span>${vis.length} de ${pedidos.length} pedidos</span></div>
+  <div class="list">${vis.length?vis.map(card).join(""):`<p>No hay pedidos todavía.</p>`}</div>`;
+  document.getElementById("f").addEventListener("change",e=>{filtro=e.target.value;lista()});
+  document.getElementById("re").addEventListener("click",cargar);
+  app.querySelectorAll("form.side").forEach(f=>f.addEventListener("submit",guardar));
+}
+function card(p){
+  const fecha=new Date(p.creado).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"});
+  const seg=location.origin+"/#pedido-"+p.token;
+  return `<article class="p"><div>
+  <h2>N.º ${esc(p.num)} · ${esc(p.servicio||"Sin servicio")}</h2>
+  <div class="meta">${esc(p.grupo)} · ${esc(p.zona)} · ${esc(p.cuando)} · ${esc(fecha)}</div>
+  <p>${esc(p.texto)}</p>
+  ${p.respuestas.length?`<ul>${p.respuestas.map(r=>`<li>${esc(r[0])} <b>${esc(r[1])}</b></li>`).join("")}</ul>`:""}
+  <div class="price">${money(p.precio)}${p.visita?' <span class="tag">Visita</span>':""}</div>
+  ${p.adjuntos.length?`<div class="adj">${p.adjuntos.map((a,i)=>`<a href="/api/adjuntos/${esc(p.token)}/${esc(a.fid)}" target="_blank" rel="noopener" aria-label="Abrir adjunto ${i+1}">${a.type.startsWith("video/")?`<video src="/api/adjuntos/${esc(p.token)}/${esc(a.fid)}" muted preload="metadata"></video>`:`<img src="/api/adjuntos/${esc(p.token)}/${esc(a.fid)}" alt="">`}</a>`).join("")}</div>`:""}
+  <p class="meta"><a href="${esc(seg)}" target="_blank" rel="noopener">Ver como lo ve el cliente</a></p>
+  </div>
+  <form class="side" data-num="${esc(p.num)}">
+    <label>Estado<select name="estado">${Object.entries(EST).map(([k,v])=>`<option value="${k}" ${k===p.estado?"selected":""}>${v}</option>`).join("")}</select></label>
+    <label>Mensaje para el cliente<textarea name="nota" rows="3" maxlength="500">${esc(p.nota)}</textarea></label>
+    <button class="btn" type="submit">Guardar</button><span class="ok" role="status"></span>
+  </form></article>`;
+}
+async function guardar(e){
+  e.preventDefault();const f=e.target,st=f.querySelector("[role=status]");st.textContent="Guardando…";
+  try{const p=await api("/api/admin/pedidos/"+f.dataset.num,{method:"PATCH",body:JSON.stringify({estado:f.estado.value,nota:f.nota.value})});
+    pedidos=pedidos.map(x=>x.num===p.num?p:x);st.textContent="Guardado"}
+  catch(err){st.textContent=err.message}
+}
+document.getElementById("out").addEventListener("click",()=>{try{sessionStorage.removeItem("cs-admin")}catch(_){}key="";document.getElementById("out").hidden=true;loginView()});
+if(key)cargar();else bindLogin();
+}
+</script>
+</body>
+</html>
