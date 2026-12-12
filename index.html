@@ -106,6 +106,12 @@ form.pub input{min-height:44px;font:16px "Open Sans",sans-serif;padding:0 12px;b
 .th button{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(10,26,69,.8);color:#fff;font-weight:700;cursor:pointer;line-height:1}
 .th span{position:absolute;left:4px;bottom:3px;font-size:11px;font-weight:700;color:#fff;background:rgba(10,26,69,.75);padding:0 5px;border-radius:4px}
 .alert b{display:block;font-size:17px;margin-bottom:4px}
+.pro{border:2px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--card)}
+.pro.sel{border-color:var(--orange)}
+.ph{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.ph span{font-size:14px;color:var(--soft)}.ph .pq{margin-left:auto;font-family:"Montserrat",sans-serif;color:light-dark(#B54A00,#FFA21F)}
+.pm{display:flex;flex-direction:column;gap:6px}.pm p{margin:0;padding:8px 12px;border-radius:12px;max-width:85%;font-size:15px}
+.pm p.mp{background:var(--tint);align-self:flex-start}.pm p.mc{background:#0A1A45;color:#fff;align-self:flex-end}.pm p.ms{background:#fff4e5;color:#7a3a00;align-self:stretch;max-width:none;font-size:14px}
+.pf{display:flex;gap:8px}.pf input{flex:1;min-height:44px;font:16px "Open Sans",sans-serif;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .der{background:#eef3fd;color:#0A1A45;border-radius:12px;padding:10px 14px;font-size:15px}
 </style>
 <header class="hero band" id="inicio"><div class="wrap">
@@ -312,7 +318,7 @@ const R=[
  {s:"hogar",n:"Gas",t:"es",d:"Calefones, cocinas y estufas con gasista matriculado.",k:/gas|calef[oó]n|termotanque|cocina|horno|estufa|anafe/i,
   qs:[["¿Hay olor a gas ahora?",[["Sí",0,"gas"],["No",0]]],["¿Qué necesitás?",[["Instalar calefón o termotanque",3.5],["Instalar cocina u horno",2.5],["Estufa de tiro balanceado",3],["Revisión de artefactos",2.5]]]]},
  {s:"hogar",n:"Electricidad",t:"es",d:"Térmicas, enchufes, luminarias y circuitos.",k:/luz|enchufe|tomacorriente|t[eé]rmica|disyuntor|cable|el[eé]ctric|ventilador|l[aá]mpara|tablero/i,
-  qs:[["¿Qué está pasando?",[["Salta la térmica",1],["Enchufe o llave",.5],["Luminaria o ventilador",1.5],["Boca o circuito nuevo",2]]],["¿Cuántos puntos hay que tocar?",[["Uno",0],["Dos o tres",1],["Más de tres",2]]]]},
+  qs:[["¿Qué está pasando?",[["Salta la térmica",1],["Colocar disyuntor o térmica",1],["Enchufe o llave",.5],["Luminaria o ventilador",1.5],["Boca o circuito nuevo",2]]],["¿Cuántos puntos hay que tocar?",[["Uno",0],["Dos o tres",1],["Más de tres",2]]]]},
  {s:"hogar",n:"Aire acondicionado",t:"es",d:"Instalación, service y desinstalación de splits.",k:/aire acond|\baire\b|split|frigor/i,
   qs:[["¿Qué necesitás?",[["Instalar un split",6],["Service o limpieza",1.5],["No enfría o pierde agua",1.5],["Desinstalar",5]]],["¿Hace falta trabajar en altura?",[["No",0],["Sí, con silleta",1.5]]]]},
  {s:"hogar",n:"Instalaciones y armado",t:"ne",d:"Televisores, estantes, cuadros, cortinas y muebles.",k:/\btv\b|televisor|\btele\b|colgar|cuadro|estante|repisa|cortina|barral|soporte|armar|armado|mueble|espejo|amurar/i,
@@ -349,17 +355,18 @@ $("groups").innerHTML=Object.entries(SECT).map(([id,S])=>`<div class="grp"><h3>$
 $("rr").innerHTML=R.filter(r=>!r.stop).map(r=>`<option>${esc(r.n)}</option>`).join("");
 let st={},files=[],chosen=null;
 function setSect(s){document.querySelectorAll(".sect").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));$("plabel").textContent=s?SECT[s].q:"¿Qué necesitás resolver?"}
-function hours(){if(!st.r||st.vis)return 1;let h=0;(st.r.qs||[]).forEach((q,i)=>{if(st.a[i]!=null)h+=q[1][st.a[i]][1]||0});return Math.max(1,h)}
-function price(){return st.r.t==="cot"?null:Math.round(hours()*RATE[st.r.t]/500)*500}
+function hours(){if(!st.r||st.vis)return 1;let h=0;(st.r.qs||[]).forEach((q,i)=>{const o=st.a[i]!=null&&q[1][st.a[i]];if(o)h+=o[1]||0});return Math.max(1,h)}
+function price(){return st.r.t==="cot"||st.otro?null:Math.round(hours()*RATE[st.r.t]/500)*500}
 function ticket(){
   const r=st.r;const rows=[["Grupo",r?SECT[r.s].n:st.sec?SECT[st.sec].n:""],["Servicio",r?(st.vis?"Visita de diagnóstico · "+r.n:r.n):""],["Pedido",st.txt||""]];
-  if(r&&r.qs)r.qs.forEach((q,i)=>{if(st.a[i]!=null)rows.push([q[0].replace(/^¿|\?$/g,""),q[1][st.a[i]][0]])});
+  if(r&&r.qs)r.qs.forEach((q,i)=>{if(st.a[i]!=null)rows.push([q[0].replace(/^¿|\?$/g,""),q[1][st.a[i]]?q[1][st.a[i]][0]:"Otro / ninguno de estos"])});
   rows.push(["Para cuándo",st.cu||""],["Zona",st.zo||""],["Adjuntos",files.length?files.filter(f=>f.v).length+" video(s), "+files.filter(f=>!f.v).length+" foto(s)":"Sin adjuntos"]);
-  if(r&&r.t!=="cot")rows.push(["Horas estimadas",st.done?String(hours()).replace(".",",")+" h":""]);
+  if(r&&r.t!=="cot"&&!st.otro)rows.push(["Horas estimadas",st.done?String(hours()).replace(".",",")+" h":""]);
+  rows.push(["Estado",st.fin?"Pagado · datos compartidos":st.paid?"Pagado · falta tu dirección":st.sel!=null?"Profesional elegido":st.pub?"Enviado a profesionales":st.done?"Listo para enviar":""]);
   $("tdl").innerHTML=rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
-  const p=st.done&&r?price():undefined;
+  const p=st.done&&r?(st.sel!=null&&st.pros?st.pros[st.sel].q:price()):undefined;
   $("tprice").textContent=st.done&&r?(p==null?"A cotizar":money(p)):"$ —";
-  $("psmall").textContent=st.done&&r&&p==null?"El profesional te envía su precio: este rubro todavía no tiene valor de referencia.":st.vis?"Valor de la visita: el profesional te pasa el presupuesto final.":"Valor estimado de mano de obra. Materiales aparte.";
+  $("psmall").textContent=st.done&&r&&st.sel!=null?"Valor acordado con el profesional. Materiales aparte.":st.done&&r&&p==null?"Los profesionales cercanos te envían su presupuesto por el chat.":st.vis?"Valor de la visita: el profesional te pasa el presupuesto final.":"Valor estimado de mano de obra. Materiales aparte.";
   $("ticket").classList.toggle("done",!!st.done);
 }
 function chips(label,opts,sel,fn){
@@ -383,29 +390,71 @@ function render(){
   const qs=r.qs||[];
   for(let i=0;i<qs.length;i++){
     const q=qs[i];
-    m.append(chips(q[0],q[1].map(o=>o[0]),st.a[i],v=>{st.a[i]=v;st.a.length=i+1;st.cu=st.zo=null;st.done=st.pub=false;render()}));
+    const opts=i===0&&r.t!=="cot"?q[1].concat([["Otro / ninguno de estos",0,"O"]]):q[1];
+    m.append(chips(q[0],opts.map(o=>o[0]),st.a[i],v=>{st.a[i]=v;st.a.length=i+1;st.cu=st.zo=null;st.done=st.pub=false;render()}));
     if(st.a[i]==null)return;
-    const fl=q[1][st.a[i]][2];
+    const fl=opts[st.a[i]][2];
     if(fl&&STOP[fl]){m.append(box("alert",STOP[fl]));return}
+    if(fl==="O")break;
   }
-  st.vis=qs.some((q,i)=>st.a[i]!=null&&q[1][st.a[i]][2]==="V");
+  st.otro=qs.length>0&&r.t!=="cot"&&st.a[0]===qs[0][1].length;
+  st.vis=!st.otro&&qs.some((q,i)=>st.a[i]!=null&&q[1][st.a[i]]&&q[1][st.a[i]][2]==="V");
   if(r.urg){st.cu="Ahora, de guardia"}else{
     m.append(chips("¿Para cuándo lo necesitás?",CUANDO,CUANDO.indexOf(st.cu),v=>{st.cu=CUANDO[v];st.done=false;render()}));
     if(!st.cu)return;
   }
-  m.append(chips("¿En qué zona estás?",ZONAS,ZONAS.indexOf(st.zo),v=>{st.zo=ZONAS[v];st.done=true;render()}));
+  m.append(chips("¿En qué zona estás?",ZONAS,ZONAS.indexOf(st.zo),v=>{st.zo=ZONAS[v];st.done=true;st.pub=false;st.pros=null;st.sel=null;st.paid=st.fin=false;render()}));
   if(!st.done)return;
   const p=price();
-  let msg=p==null?`Listo. Este servicio todavía no tiene valor de referencia: los profesionales que lo acepten te envían su precio.`:st.vis?`Por el tamaño del trabajo, primero va un profesional a verlo. Visita de diagnóstico: ${money(p)}. Después te pasa el presupuesto final.`:`Listo. Valor estimado de mano de obra: ${money(p)}.`;
+  let msg=p==null?(st.otro?"Como tu caso no está entre las opciones, no tiene precio de referencia.":"Este servicio todavía no tiene precio de referencia.")+` Lo enviamos a los profesionales más cercanos de ${st.zo} para que te pasen su presupuesto por el chat de la página.`:st.vis?`Por el tamaño del trabajo, primero va un profesional a verlo. Visita de diagnóstico: ${money(p)}. Después te pasa el presupuesto final.`:`Listo. Valor estimado de mano de obra: ${money(p)}. Lo enviamos a los profesionales de ${st.zo} que aceptan ese valor.`;
   if(r.urg)msg+=" Las urgencias pueden tener un recargo, todavía a definir.";
   else if(st.cu==="Hoy mismo")msg+=" Los pedidos para hoy pueden tener un recargo.";
   if(r.s==="pers")msg+=" La plataforma no da indicaciones de salud: solo arma el pedido.";
   if(!files.length)msg+=" Si podés, sumá fotos o videos arriba: ayudan al profesional.";
-  m.append(box("q",`<p>${esc(msg)} Dejá tus datos para publicar el pedido.</p>`));
-  if(st.pub){m.append(box("ok","Pedido de prueba listo. En la versión real, los profesionales de tu zona lo reciben con tus fotos y videos, y te escriben por WhatsApp."));return}
+  m.append(box("q",`<p>${esc(msg)}</p><p class="note" style="font-weight:400">No te pedimos datos personales: los profesionales ven tu pedido, el barrio y los adjuntos. Tu nombre, teléfono y dirección se comparten recién cuando confirmás y pagás.</p>`));
+  if(!st.pub){const b=document.createElement("button");b.className="btn";b.type="button";b.textContent=p==null?"Pedir presupuestos":"Enviar pedido";b.addEventListener("click",()=>{st.pub=true;st.pros=mkPros(p);render()});m.append(b);return}
+  m.append(box("der",p==null?`Pedido enviado. Estos profesionales cercanos te respondieron con su presupuesto:`:`Pedido enviado. Estos profesionales cercanos aceptaron el valor:`));
+  st.pros.forEach((pr,i)=>m.append(proCard(pr,i)));
+  m.append(box("sample","Profesionales y respuestas de ejemplo para probar el recorrido."));
+  if(st.sel==null)return;
+  const pr=st.pros[st.sel];
+  if(!st.paid){
+    const w=box("q",`<p>Elegiste a ${esc(pr.n)}. Pagás ${money(pr.q)} a Central de Servicios y el dinero queda retenido hasta que confirmes que el trabajo terminó.</p>`);
+    const b=document.createElement("button");b.className="btn";b.type="button";b.textContent="Pagar "+money(pr.q)+" (prueba)";
+    b.addEventListener("click",()=>{st.paid=true;render()});w.append(b);m.append(w);return;
+  }
+  if(st.fin){m.append(box("ok",`Pago de prueba registrado. ${pr.n} recibe tu nombre, teléfono y dirección, y vos sus datos, para coordinar la visita.`));return}
+  m.append(box("q","<p>Pago recibido. Ahora sí: dejá tus datos para que el profesional pueda ir.</p>"));
   const f=document.createElement("form");f.className="pub";
-  f.innerHTML='<input id="pn" required placeholder="Nombre" autocomplete="name"><input id="pt" required placeholder="WhatsApp" inputmode="tel" autocomplete="tel"><input id="pe" type="email" placeholder="Email" autocomplete="email"><button class="btn" type="submit">Publicar pedido</button>';
-  f.addEventListener("submit",e=>{e.preventDefault();st.pub=true;render()});m.append(f);
+  f.innerHTML='<input required placeholder="Nombre" autocomplete="name"><input required placeholder="WhatsApp" inputmode="tel" autocomplete="tel"><input required placeholder="Dirección" autocomplete="street-address"><button class="btn" type="submit">Confirmar</button>';
+  f.addEventListener("submit",e=>{e.preventDefault();st.fin=true;render()});m.append(f);
+}
+const DIAS=["mañana a la tarde","el jueves a la mañana","el viernes desde las 9","el sábado temprano"];
+const COT={tras:[120000,145000],masc:[15000,18000],pers:[30000,36000]};
+function mkPros(p){
+  const r=st.r,role=r.t==="es"?r.n+" · matriculado":r.n,kms=["1,2","2,8","3,5"];
+  const base=p!=null?null:r.t!=="cot"?Math.round(Math.max(2,hours())*RATE[r.t]/500)*500:null;
+  return [0,1].map(i=>{
+    const q=p!=null?p:base!=null?Math.round(base*(i?1.15:1)/500)*500:(COT[r.s]||[40000,48000])[i];
+    const first=p!=null?`Hola, acepto el valor de ${money(q)}. Puedo ir ${DIAS[i]}. Si querés, contame algo más o mandame otra foto.`:`Hola, vi tu pedido${files.length?" y los adjuntos":""}. Te paso presupuesto: ${money(q)} de mano de obra. Puedo ${DIAS[i+1]}. ¿Te sirve?`;
+    return {n:"Profesional "+(i+1),role,km:kms[i],q,msgs:[["pro",first]],rep:false};
+  });
+}
+const PRIV=/\d[\d\s.-]{6,}\d|@|wa\.me|whats?app|instagram|facebook/i;
+function proCard(pr,i){
+  const d=document.createElement("div");d.className="pro"+(st.sel===i?" sel":"");
+  d.innerHTML=`<div class="ph"><b>${esc(pr.n)}</b><span>${esc(pr.role)} · a ${pr.km} km</span><b class="pq">${money(pr.q)}</b></div><div class="pm">${pr.msgs.map(([w,t])=>`<p class="${{pro:"mp",cli:"mc",sys:"ms"}[w]}">${esc(t)}</p>`).join("")}</div>`;
+  if(st.paid)return d;
+  const f=document.createElement("form");f.className="pf";
+  f.innerHTML=`<input aria-label="Mensaje para ${esc(pr.n)}" placeholder="Escribile una consulta"><button type="submit" class="chip">Enviar</button>`;
+  f.addEventListener("submit",e=>{e.preventDefault();const t=f.querySelector("input").value.trim();if(!t)return;
+    if(PRIV.test(t)){pr.msgs.push(["sys","Por tu seguridad, no compartas teléfono, email ni redes hasta confirmar y pagar. Ahí se comparten los datos de los dos."])}
+    else{pr.msgs.push(["cli",t]);if(!pr.rep){pr.rep=true;pr.msgs.push(["pro","¡Dale! Cuando confirmes, coordinamos el horario por acá."])}}
+    render()});
+  d.append(f);
+  const b=document.createElement("button");b.type="button";b.className=st.sel===i?"chip":"btn";b.setAttribute("aria-pressed",st.sel===i);b.textContent=st.sel===i?"Elegido":"Elegir a "+pr.n;
+  b.addEventListener("click",()=>{st.sel=i;render()});d.append(b);
+  return d;
 }
 function detect(t){return R.find(r=>r.k.test(t))||null}
 function start(){
