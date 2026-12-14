@@ -18,11 +18,34 @@ export default async (req: Request, context: any) => {
   const auth = await autorizado(req);
   if (auth === "sin-clave") return json({ error: "Falta configurar ADMIN_PASSWORD en Netlify" }, 503);
   if (auth !== "ok") return json({ error: "Contraseña incorrecta" }, 401);
+  if (context.params?.tipo === "profesionales") {
+    const pid = Number(context.params?.num);
+    if (req.method === "GET" && !context.params?.num) {
+      const rows = await db.sql`
+        SELECT p.id, p.email, p.nombre, p.dni, p.telefono, p.matricula, p.rubros, p.zonas, p.estado, p.creado,
+          (SELECT COUNT(*) FROM ofertas o WHERE o.pro_id = p.id) AS ofertas
+        FROM profesionales p ORDER BY (p.estado = 'pendiente') DESC, p.creado DESC LIMIT 500`;
+      return json(rows.map((r: any) => ({ ...r, ofertas: Number(r.ofertas) })));
+    }
+    if (req.method === "PATCH" && Number.isInteger(pid) && pid > 0) {
+      let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+      const estado = ["pendiente", "aprobado", "rechazado"].includes(b?.estado) ? b.estado : null;
+      if (!estado) return json({ error: "Estado inválido" }, 400);
+      const [r] = await db.sql`UPDATE profesionales SET estado = ${estado} WHERE id = ${pid} RETURNING id, estado`;
+      if (estado !== "aprobado") await db.sql`DELETE FROM sesiones WHERE pro_id = ${pid}`;
+      return r ? json(r) : json({ error: "Profesional no encontrado" }, 404);
+    }
+    return json({ error: "Método no permitido" }, 405);
+  }
   const id = Number(context.params?.num) - 1000;
   if (req.method === "GET" && !context.params?.num) {
-    const rows = await db.sql`SELECT * FROM pedidos ORDER BY creado DESC LIMIT 300`;
-    return json(rows.map((p: any) => ({ ...publico(p), token: p.token })));
+    const rows = await db.sql`
+      SELECT x.*, (SELECT COUNT(*) FROM ofertas o WHERE o.pedido_id = x.id) AS n_ofertas, pr.nombre AS pro_nombre
+      FROM pedidos x LEFT JOIN profesionales pr ON pr.id = x.pro_id
+      ORDER BY x.creado DESC LIMIT 300`;
+    return json(rows.map((p: any) => ({ ...publico(p), token: p.token, rubro: p.rubro, n_ofertas: Number(p.n_ofertas), pro_nombre: p.pro_nombre, precio_final: p.precio_final })));
   }
+  if (context.params?.tipo !== "pedidos") return json({ error: "No encontrado" }, 404);
   if (req.method === "PATCH" && Number.isInteger(id) && id > 0) {
     let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
     const estado = ESTADOS.includes(b?.estado) ? b.estado : null;
@@ -33,4 +56,7 @@ export default async (req: Request, context: any) => {
   return json({ error: "Método no permitido" }, 405);
 };
 
-export const config = { path: ["/api/admin/pedidos", "/api/admin/pedidos/:num"] };
+export const config = {
+  path: ["/api/admin/:tipo", "/api/admin/:tipo/:num"],
+  rateLimit: { windowLimit: 60, windowSize: 60, aggregateBy: ["ip", "domain"] },
+};

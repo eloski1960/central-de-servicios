@@ -1,6 +1,6 @@
 import { getDatabase } from "@netlify/database";
 import { getStore } from "@netlify/blobs";
-import { json, tokenValido, CHUNK, MAX_ARCHIVOS, MAX_BYTES } from "../lib/comun.mts";
+import { json, tokenValido, CHUNK, MAX_ARCHIVOS, MAX_BYTES, streamAdjunto } from "../lib/comun.mts";
 
 const db = getDatabase();
 const store = () => getStore({ name: "adjuntos", consistency: "strong" });
@@ -42,34 +42,7 @@ export default async (req: Request, context: any) => {
   if (req.method === "GET") {
     const a = lista.find((x) => x.fid === fid);
     if (!a) return json({ error: "Adjunto no encontrado" }, 404);
-    let start = 0, end = a.size - 1, status = 200;
-    const range = req.headers.get("range")?.match(/^bytes=(\d*)-(\d*)$/);
-    if (range) {
-      if (range[1] === "" && range[2] !== "") { start = Math.max(0, a.size - Number(range[2])); }
-      else { start = Number(range[1] || 0); if (range[2] !== "") end = Math.min(end, Number(range[2])); }
-      if (start > end || start >= a.size) return new Response(null, { status: 416, headers: { "content-range": `bytes */${a.size}` } });
-      status = 206;
-    }
-    const s = store();
-    const first = Math.floor(start / CHUNK), last = Math.floor(end / CHUNK);
-    const stream = new ReadableStream({
-      async start(ctrl) {
-        for (let i = first; i <= last; i++) {
-          const buf = (await s.get(`${token}/${fid}/${i}`, { type: "arrayBuffer" })) as ArrayBuffer | null;
-          if (!buf) { ctrl.error(new Error("parte faltante")); return; }
-          const from = i === first ? start - i * CHUNK : 0;
-          const to = i === last ? end - i * CHUNK + 1 : buf.byteLength;
-          ctrl.enqueue(new Uint8Array(buf, from, to - from));
-        }
-        ctrl.close();
-      },
-    });
-    const h: Record<string, string> = {
-      "content-type": a.type, "content-length": String(end - start + 1), "accept-ranges": "bytes",
-      "cache-control": "private, max-age=3600",
-    };
-    if (status === 206) h["content-range"] = `bytes ${start}-${end}/${a.size}`;
-    return new Response(stream, { status, headers: h });
+    return streamAdjunto(store(), req, `${token}/${fid}`, a);
   }
   return json({ error: "Método no permitido" }, 405);
 };

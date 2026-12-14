@@ -1,16 +1,62 @@
 import { getDatabase } from "@netlify/database";
-import { json, texto, numero, tokenValido, publico } from "../lib/comun.mts";
+import { json, texto, numero, tokenValido, publico, PRIV, AVISO_PRIV, nombrePila } from "../lib/comun.mts";
 
 const db = getDatabase();
 
+async function ofertasDe(pedidoId: number) {
+  const ofs = await db.sql`
+    SELECT o.id, o.monto, o.mensaje, o.creado, p.nombre, p.matricula, p.id AS pro_id,
+      (SELECT COUNT(*) FROM pedidos x WHERE x.pro_id = p.id AND x.estado = 'terminado') AS trabajos
+    FROM ofertas o JOIN profesionales p ON p.id = o.pro_id
+    WHERE o.pedido_id = ${pedidoId} ORDER BY o.creado`;
+  const ids = ofs.map((o: any) => o.id);
+  const msgs = ids.length
+    ? await db.sql`SELECT oferta_id, autor, texto, creado FROM mensajes
+        WHERE oferta_id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)::int) ORDER BY id`
+    : [];
+  return ofs.map((o: any) => ({
+    id: o.id, monto: o.monto, mensaje: o.mensaje, creado: o.creado, pro_id: o.pro_id,
+    nombre: nombrePila(o.nombre), matriculado: !!o.matricula, trabajos: Number(o.trabajos),
+    mensajes: msgs.filter((m: any) => m.oferta_id === o.id).map((m: any) => ({ autor: m.autor, texto: m.texto, creado: m.creado })),
+  }));
+}
+
 export default async (req: Request, context: any) => {
   const token: string | undefined = context.params?.token;
-  if (req.method === "GET" && token) {
+  const accion: string | undefined = context.params?.accion;
+
+  if (token) {
     if (!tokenValido(token)) return json({ error: "Pedido no encontrado" }, 404);
     const [p] = await db.sql`SELECT * FROM pedidos WHERE token = ${token}`;
-    return p ? json(publico(p)) : json({ error: "Pedido no encontrado" }, 404);
+    if (!p) return json({ error: "Pedido no encontrado" }, 404);
+
+    if (req.method === "GET" && !accion) {
+      const ofertas = await ofertasDe(p.id);
+      return json({ ...publico(p), ofertas: ofertas.map(({ pro_id, ...o }) => ({ ...o, elegida: pro_id === p.pro_id })), elegido: p.pro_id !== null, precio_final: p.precio_final });
+    }
+    if (req.method === "POST" && accion === "mensajes") {
+      let b: any; try { b = await req.json(); } catch { return json({ error: "Mensaje inválido" }, 400); }
+      const t = texto(b?.texto, 600);
+      if (!t) return json({ error: "Escribí un mensaje" }, 400);
+      if (PRIV.test(t)) return json({ error: AVISO_PRIV }, 422);
+      const [o] = await db.sql`SELECT id FROM ofertas WHERE id = ${Number(b?.oferta_id) || 0} AND pedido_id = ${p.id}`;
+      if (!o) return json({ error: "Profesional no encontrado" }, 404);
+      await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${o.id}, 'cli', ${t})`;
+      return json({ ok: true }, 201);
+    }
+    if (req.method === "POST" && accion === "elegir") {
+      let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+      const [o] = await db.sql`SELECT id, pro_id, monto FROM ofertas WHERE id = ${Number(b?.oferta_id) || 0} AND pedido_id = ${p.id}`;
+      if (!o) return json({ error: "Profesional no encontrado" }, 404);
+      const r = await db.sql`UPDATE pedidos SET pro_id = ${o.pro_id}, precio_final = ${o.monto}, estado = 'asignado', actualizado = NOW()
+        WHERE id = ${p.id} AND pro_id IS NULL AND estado IN ('recibido', 'buscando') RETURNING id`;
+      if (!r.length) return json({ error: "Este pedido ya tiene un profesional elegido" }, 409);
+      return json({ ok: true });
+    }
+    return json({ error: "Método no permitido" }, 405);
   }
-  if (req.method === "POST" && !token) {
+
+  if (req.method === "POST") {
     let b: any;
     try { b = await req.json(); } catch { return json({ error: "Pedido inválido" }, 400); }
     const t = texto(b?.texto, 2000);
@@ -20,8 +66,8 @@ export default async (req: Request, context: any) => {
       : [];
     const tk = crypto.randomUUID().replace(/-/g, "");
     const [p] = await db.sql`
-      INSERT INTO pedidos (token, texto, grupo, servicio, respuestas, cuando, zona, horas, precio, visita)
-      VALUES (${tk}, ${t}, ${texto(b.grupo, 80)}, ${texto(b.servicio, 120)}, ${JSON.stringify(respuestas)}::jsonb,
+      INSERT INTO pedidos (token, texto, grupo, servicio, rubro, respuestas, cuando, zona, horas, precio, visita)
+      VALUES (${tk}, ${t}, ${texto(b.grupo, 80)}, ${texto(b.servicio, 120)}, ${texto(b.rubro, 80)}, ${JSON.stringify(respuestas)}::jsonb,
               ${texto(b.cuando, 40)}, ${texto(b.zona, 40)}, ${numero(b.horas)}, ${numero(b.precio)}, ${b.visita === true})
       RETURNING *`;
     return json({ token: tk, ...publico(p) }, 201);
@@ -29,4 +75,7 @@ export default async (req: Request, context: any) => {
   return json({ error: "Método no permitido" }, 405);
 };
 
-export const config = { path: ["/api/pedidos", "/api/pedidos/:token"] };
+export const config = {
+  path: ["/api/pedidos", "/api/pedidos/:token", "/api/pedidos/:token/:accion"],
+  rateLimit: { windowLimit: 60, windowSize: 60, aggregateBy: ["ip", "domain"] },
+};

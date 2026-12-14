@@ -1,0 +1,157 @@
+import { getDatabase } from "@netlify/database";
+import { getStore } from "@netlify/blobs";
+import {
+  json, texto, numDe, ZONAS, PRIV, AVISO_PRIV, sha256, aleatorio, hashClave, iguales, listaTexto, streamAdjunto,
+} from "../lib/comun.mts";
+
+const db = getDatabase();
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+async function sesion(req: Request) {
+  const t = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!/^[a-f0-9]{64}$/.test(t)) return null;
+  const [p] = await db.sql`SELECT p.* FROM sesiones s JOIN profesionales p ON p.id = s.pro_id WHERE s.hash = ${await sha256(t)}`;
+  return p ?? null;
+}
+async function nuevaSesion(proId: number) {
+  const t = aleatorio(32);
+  await db.sql`INSERT INTO sesiones (hash, pro_id) VALUES (${await sha256(t)}, ${proId})`;
+  return t;
+}
+const perfil = (p: any) => ({
+  nombre: p.nombre, email: p.email, telefono: p.telefono, matricula: p.matricula,
+  rubros: p.rubros, grupos: p.grupos, zonas: p.zonas, estado: p.estado,
+});
+const pedidoParaPro = (x: any) => ({
+  id: x.id, num: numDe(x.id), texto: x.texto, grupo: x.grupo, servicio: x.servicio, rubro: x.rubro,
+  respuestas: x.respuestas, cuando: x.cuando, zona: x.zona, precio: x.precio, visita: x.visita,
+  adjuntos: (x.adjuntos ?? []).map((a: any) => ({ fid: a.fid, type: a.type })), creado: x.creado, estado: x.estado,
+});
+
+export default async (req: Request, context: any) => {
+  const accion: string = context.params?.accion ?? "";
+  const a1: string | undefined = context.params?.a1;
+  const a2: string | undefined = context.params?.a2;
+
+  if (req.method === "POST" && accion === "registro") {
+    let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+    const email = (texto(b?.email, 120) ?? "").toLowerCase();
+    const clave = typeof b?.clave === "string" ? b.clave : "";
+    const nombre = texto(b?.nombre, 80);
+    const rubros = listaTexto(b?.rubros, 30, 60);
+    const grupos = listaTexto(b?.grupos, 6, 60);
+    const zonas = listaTexto(b?.zonas, 4, 20).filter((z) => ZONAS.includes(z));
+    if (!EMAIL.test(email)) return json({ error: "Revisá el email" }, 400);
+    if (clave.length < 8) return json({ error: "La contraseña tiene que tener al menos 8 caracteres" }, 400);
+    if (!nombre) return json({ error: "Falta tu nombre" }, 400);
+    if (!rubros.length) return json({ error: "Elegí al menos un rubro" }, 400);
+    if (!zonas.length) return json({ error: "Elegí al menos una zona" }, 400);
+    const salt = aleatorio(16);
+    const hash = await hashClave(clave, salt);
+    const r = await db.sql`
+      INSERT INTO profesionales (email, hash, salt, nombre, dni, telefono, matricula, rubros, grupos, zonas)
+      VALUES (${email}, ${hash}, ${salt}, ${nombre}, ${texto(b?.dni, 20)}, ${texto(b?.telefono, 30)}, ${texto(b?.matricula, 60)},
+              ${JSON.stringify(rubros)}::jsonb, ${JSON.stringify(grupos)}::jsonb, ${JSON.stringify(zonas)}::jsonb)
+      ON CONFLICT (email) DO NOTHING RETURNING *`;
+    if (!r.length) return json({ error: "Ya hay una cuenta con ese email. Ingresá con tu contraseña." }, 409);
+    return json({ token: await nuevaSesion(r[0].id), perfil: perfil(r[0]) }, 201);
+  }
+
+  if (req.method === "POST" && accion === "login") {
+    let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+    const email = (texto(b?.email, 120) ?? "").toLowerCase();
+    const clave = typeof b?.clave === "string" ? b.clave : "";
+    const [p] = await db.sql`SELECT * FROM profesionales WHERE email = ${email}`;
+    const ok = p && iguales(await hashClave(clave, p.salt), p.hash);
+    if (!ok) return json({ error: "Email o contraseña incorrectos" }, 401);
+    return json({ token: await nuevaSesion(p.id), perfil: perfil(p) });
+  }
+
+  const pro = await sesion(req);
+  if (!pro) return json({ error: "Tu sesión venció. Ingresá de nuevo." }, 401);
+
+  if (req.method === "GET" && accion === "yo") return json(perfil(pro));
+
+  if (req.method === "POST" && accion === "salir") {
+    const t = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+    await db.sql`DELETE FROM sesiones WHERE hash = ${await sha256(t)}`;
+    return json({ ok: true });
+  }
+
+  if (pro.estado !== "aprobado") return json({ error: "Tu cuenta todavía no fue aprobada", estado: pro.estado }, 403);
+
+  if (req.method === "GET" && accion === "pedidos") {
+    const rows = await db.sql`
+      SELECT x.*, EXISTS (SELECT 1 FROM ofertas o WHERE o.pedido_id = x.id AND o.pro_id = ${pro.id}) AS ofertado
+      FROM pedidos x
+      WHERE x.estado IN ('recibido', 'buscando') AND x.pro_id IS NULL
+        AND x.zona IN (SELECT jsonb_array_elements_text(${JSON.stringify(pro.zonas)}::jsonb))
+        AND (x.rubro IN (SELECT jsonb_array_elements_text(${JSON.stringify(pro.rubros)}::jsonb))
+             OR (x.rubro LIKE 'Otro%' AND x.grupo IN (SELECT jsonb_array_elements_text(${JSON.stringify(pro.grupos)}::jsonb))))
+      ORDER BY x.creado DESC LIMIT 100`;
+    return json(rows.filter((x: any) => !x.ofertado).map(pedidoParaPro));
+  }
+
+  if (req.method === "GET" && accion === "ofertas") {
+    const ofs = await db.sql`
+      SELECT o.id AS oferta_id, o.monto, o.mensaje, x.*, x.id AS pid
+      FROM ofertas o JOIN pedidos x ON x.id = o.pedido_id
+      WHERE o.pro_id = ${pro.id} ORDER BY o.creado DESC LIMIT 100`;
+    const ids = ofs.map((o: any) => o.oferta_id);
+    const msgs = ids.length
+      ? await db.sql`SELECT oferta_id, autor, texto, creado FROM mensajes
+          WHERE oferta_id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)::int) ORDER BY id`
+      : [];
+    return json(ofs.map((o: any) => ({
+      oferta_id: o.oferta_id, monto: o.monto, mensaje: o.mensaje,
+      pedido: pedidoParaPro({ ...o, id: o.pid }),
+      resultado: o.pro_id === pro.id ? "elegido" : o.pro_id ? "otro" : "pendiente",
+      mensajes: msgs.filter((m: any) => m.oferta_id === o.oferta_id).map((m: any) => ({ autor: m.autor, texto: m.texto, creado: m.creado })),
+    })));
+  }
+
+  if (req.method === "POST" && accion === "ofertas") {
+    let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+    const [x] = await db.sql`SELECT * FROM pedidos WHERE id = ${Number(b?.pedido_id) || 0} AND estado IN ('recibido', 'buscando') AND pro_id IS NULL`;
+    if (!x) return json({ error: "Este pedido ya no está disponible" }, 404);
+    const monto = x.precio !== null ? x.precio : Math.round(Number(b?.monto));
+    if (!Number.isFinite(monto) || monto < 1000 || monto > 50000000) return json({ error: "Poné un presupuesto válido en pesos" }, 400);
+    const mensaje = texto(b?.mensaje, 600);
+    if (mensaje && PRIV.test(mensaje)) return json({ error: AVISO_PRIV }, 422);
+    const r = await db.sql`INSERT INTO ofertas (pedido_id, pro_id, monto, mensaje) VALUES (${x.id}, ${pro.id}, ${monto}, ${mensaje})
+      ON CONFLICT (pedido_id, pro_id) DO NOTHING RETURNING id`;
+    if (!r.length) return json({ error: "Ya respondiste este pedido" }, 409);
+    if (mensaje) await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${r[0].id}, 'pro', ${mensaje})`;
+    await db.sql`UPDATE pedidos SET estado = 'buscando', actualizado = NOW() WHERE id = ${x.id} AND estado = 'recibido'`;
+    return json({ ok: true, oferta_id: r[0].id }, 201);
+  }
+
+  if (req.method === "POST" && accion === "mensajes") {
+    let b: any; try { b = await req.json(); } catch { return json({ error: "Mensaje inválido" }, 400); }
+    const t = texto(b?.texto, 600);
+    if (!t) return json({ error: "Escribí un mensaje" }, 400);
+    if (PRIV.test(t)) return json({ error: AVISO_PRIV }, 422);
+    const [o] = await db.sql`SELECT id FROM ofertas WHERE id = ${Number(b?.oferta_id) || 0} AND pro_id = ${pro.id}`;
+    if (!o) return json({ error: "Conversación no encontrada" }, 404);
+    await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${o.id}, 'pro', ${t})`;
+    return json({ ok: true }, 201);
+  }
+
+  if (req.method === "GET" && accion === "adjunto" && a1 && a2) {
+    const [x] = await db.sql`
+      SELECT x.token, x.adjuntos FROM pedidos x
+      WHERE x.id = ${Number(a1) || 0}
+        AND ((x.pro_id IS NULL AND x.estado IN ('recibido', 'buscando')) OR x.pro_id = ${pro.id}
+             OR EXISTS (SELECT 1 FROM ofertas o WHERE o.pedido_id = x.id AND o.pro_id = ${pro.id}))`;
+    const a = x && (x.adjuntos ?? []).find((y: any) => y.fid === a2);
+    if (!a) return json({ error: "Adjunto no encontrado" }, 404);
+    return streamAdjunto(getStore({ name: "adjuntos", consistency: "strong" }), req, `${x.token}/${a2}`, a);
+  }
+
+  return json({ error: "Método no permitido" }, 405);
+};
+
+export const config = {
+  path: ["/api/pro/:accion", "/api/pro/:accion/:a1/:a2"],
+  rateLimit: { windowLimit: 60, windowSize: 60, aggregateBy: ["ip", "domain"] },
+};

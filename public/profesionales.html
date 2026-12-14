@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profesionales · Central de Servicios</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;1,700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F3F6FB,#0c1526);--card:light-dark(#fff,#13203a);--ink:light-dark(#0A1A45,#e8eefb);--soft:light-dark(#4A5677,#a9b6cf);--line:light-dark(#D9E0EC,#26365a);--tint:light-dark(#eef3fd,#101c33)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Open Sans",system-ui,sans-serif}
+header{background:#0A1A45;color:#fff;padding:12px max(4vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:3px solid #FF7A00}
+header a{color:#fff;text-decoration:none}header b{font:800 17px "Montserrat",sans-serif}header small{display:block;font:italic 700 12px "Montserrat",sans-serif;color:#FFA21F}
+header .sp{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+main{padding:22px max(4vw,16px) 48px;max-width:980px;margin:0 auto}
+h1{font:800 clamp(26px,4vw,34px)/1.1 "Montserrat",sans-serif;margin:0 0 8px}
+h2{font:800 20px/1.2 "Montserrat",sans-serif;margin:0 0 10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#FF7A00;color:#0A1A45;font:700 16px "Montserrat",sans-serif;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.6;cursor:default}
+.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}
+input,textarea,select{font:16px "Open Sans",sans-serif;color:inherit;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+:focus-visible{outline:3px solid #FF7A00;outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:620px){.grid{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+.tab{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--line);background:var(--card);font:700 15px "Open Sans",sans-serif;color:inherit;cursor:pointer}
+.tab[aria-selected=true]{background:#0A1A45;color:#fff;border-color:#0A1A45}
+fieldset{border:2px solid var(--line);border-radius:12px;padding:12px;margin:0}
+legend{font-weight:700;padding:0 6px}
+.chk{display:flex;flex-wrap:wrap;gap:8px}
+.chk label{display:inline-flex;align-items:center;gap:8px;font-weight:600;min-height:40px;padding:4px 12px;border:2px solid var(--line);border-radius:20px;cursor:pointer}
+.chk input{min-height:auto;width:18px;height:18px;accent-color:#0A1A45}
+.chk label:has(input:checked){border-color:#0A1A45;background:var(--tint)}
+.err{color:#b42318;font-weight:600}.err:empty{display:none}
+.ok{color:#0f6a2e;font-weight:600}
+.note{color:var(--soft);font-size:14px;margin:0}
+.list{display:grid;gap:14px}
+.ped h3{font:800 18px/1.25 "Montserrat",sans-serif;margin:0}
+.meta{color:var(--soft);font-size:14px}
+.ped ul{margin:6px 0;padding-left:18px}
+.price{font:800 22px "Montserrat",sans-serif;color:light-dark(#B54A00,#FFA21F)}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.thumbs a{width:76px;height:76px;border-radius:8px;overflow:hidden;border:1px solid var(--line);display:block}
+.thumbs img,.thumbs video{width:100%;height:100%;object-fit:cover}
+.resp{display:grid;gap:8px;margin-top:10px}
+.pm{display:flex;flex-direction:column;gap:6px;margin:10px 0}.pm p{margin:0;padding:8px 12px;border-radius:12px;max-width:85%;font-size:15px}
+.pm .yo{background:#0A1A45;color:#fff;align-self:flex-end}.pm .el{background:var(--tint);align-self:flex-start}
+.pf{display:flex;gap:8px}.pf input{flex:1}
+.tag{display:inline-block;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:700;background:#fff1e3;color:#8a3a00}
+.tag.v{background:#e4f5e9;color:#0f4a22}.tag.g{background:var(--tint);color:var(--soft)}
+.empty{padding:22px;text-align:center;color:var(--soft)}
+</style>
+</head>
+<body>
+<header><a href="/"><b>CENTRAL DE SERVICIOS</b><small>Todo en un solo lugar</small></a><div class="sp" id="hd"></div></header>
+<main id="app"><p class="note">Cargando…</p></main>
+<script>
+{
+const CAT={"hogar":{"n":"Servicios para el hogar","r":["Plomería","Gas","Electricidad","Aire acondicionado","Instalaciones y armado","Electrodomésticos","Albañilería","Pintura","Techos","Cerrajería","Carpintería","Limpieza","Jardinería"]},"pers":{"n":"Servicios personales","r":["Enfermería","Cuidado y acompañamiento","Peluquería y estética"]},"masc":{"n":"Servicios para mascotas","r":["Paseo de perros","Cuidado y guardería","Baño y peluquería","Veterinaria a domicilio"]},"tras":{"n":"Servicios de traslados","r":["Mudanza","Traslado de mascotas","Flete","Traslado de personas"]},"emer":{"n":"Emergencias","r":["Inundación o caño roto","Sin luz o chispas","Cerrajería urgente"]}};
+const ZONAS=["CABA","GBA Norte","GBA Oeste","GBA Sur"];
+const PRIV=/\d[\d\s.\-()]{6,}\d|@|wa\.me|whats?app|instagram|facebook|telegram|https?:\/\//i;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"$"+Math.round(n).toLocaleString("es-AR");
+const app=document.getElementById("app"),hd=document.getElementById("hd");
+let tok="";try{tok=localStorage.getItem("cs-pro")||""}catch(_){}
+let perfil=null,vista="disponibles",timer=null;
+async function api(path,opt={}){
+  const r=await fetch(path,{...opt,headers:{"content-type":"application/json",...(tok?{authorization:"Bearer "+tok}:{}),...(opt.headers||{})}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(d.error||"Error "+r.status),{status:r.status,data:d});
+  return d;
+}
+function guardarTok(t){tok=t;try{t?localStorage.setItem("cs-pro",t):localStorage.removeItem("cs-pro")}catch(_){}}
+function header(){
+  hd.innerHTML=perfil?`<span>${esc(perfil.nombre)}</span><button class="btn ghost" id="out" type="button">Salir</button>`:"";
+  const o=document.getElementById("out");if(o)o.addEventListener("click",async()=>{try{await api("/api/pro/salir",{method:"POST"})}catch(_){}guardarTok("");perfil=null;clearTimeout(timer);acceso("ingresar")});
+}
+function acceso(modo,err){
+  header();
+  const catHtml=Object.entries(CAT).map(([k,g])=>`<fieldset><legend>${esc(g.n)}</legend><div class="chk">${g.r.map(n=>`<label><input type="checkbox" name="rubro" value="${esc(n)}" data-g="${esc(g.n)}">${esc(n)}</label>`).join("")}</div></fieldset>`).join("");
+  app.innerHTML=`<h1>Profesionales</h1><p class="note">Recibí pedidos de tu rubro y zona, respondé desde la página y cobrá cuando el cliente confirma el trabajo.</p>
+  <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="${modo==="ingresar"}" data-m="ingresar" type="button">Ingresar</button><button class="tab" role="tab" aria-selected="${modo==="registro"}" data-m="registro" type="button">Registrarme</button></div>
+  ${modo==="ingresar"?`<form class="card" id="f" style="display:grid;gap:12px;max-width:440px">
+    <label>Email<input name="email" type="email" autocomplete="email" required></label>
+    <label>Contraseña<input name="clave" type="password" autocomplete="current-password" required></label>
+    <button class="btn" type="submit">Ingresar</button><p class="err" role="alert">${esc(err||"")}</p></form>`
+  :`<form class="card" id="f" style="display:grid;gap:14px">
+    <div class="grid">
+      <label>Nombre y apellido<input name="nombre" autocomplete="name" required maxlength="80"></label>
+      <label>DNI<input name="dni" inputmode="numeric" required maxlength="20"></label>
+      <label>WhatsApp<input name="telefono" inputmode="tel" autocomplete="tel" required maxlength="30"></label>
+      <label>Matrícula (si tu rubro la requiere)<input name="matricula" maxlength="60" placeholder="Ej.: gasista matriculado N.º…"></label>
+      <label>Email<input name="email" type="email" autocomplete="email" required></label>
+      <label>Contraseña (mínimo 8 caracteres)<input name="clave" type="password" autocomplete="new-password" minlength="8" required></label>
+    </div>
+    <h2>¿Qué trabajos hacés?</h2>${catHtml}
+    <fieldset><legend>¿Dónde trabajás?</legend><div class="chk">${ZONAS.map(z=>`<label><input type="checkbox" name="zona" value="${z}">${z}</label>`).join("")}</div></fieldset>
+    <p class="note">Tu teléfono y tu DNI solo los ve Central de Servicios. Los clientes ven tu nombre de pila hasta que confirman y pagan.</p>
+    <button class="btn" type="submit">Crear mi cuenta</button><p class="err" role="alert">${esc(err||"")}</p></form>`}`;
+  app.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>acceso(b.dataset.m)));
+  const f=document.getElementById("f");
+  f.addEventListener("submit",async e=>{e.preventDefault();const b=f.querySelector("button[type=submit]"),er=f.querySelector(".err");er.textContent="";b.disabled=true;
+    try{
+      let d;
+      if(modo==="ingresar")d=await api("/api/pro/login",{method:"POST",body:JSON.stringify({email:f.elements.email.value,clave:f.elements.clave.value})});
+      else{
+        const rub=[...f.querySelectorAll("input[name=rubro]:checked")],zon=[...f.querySelectorAll("input[name=zona]:checked")].map(x=>x.value);
+        if(!rub.length)throw new Error("Elegí al menos un trabajo que hagas.");
+        if(!zon.length)throw new Error("Elegí al menos una zona.");
+        d=await api("/api/pro/registro",{method:"POST",body:JSON.stringify({nombre:f.elements.nombre.value,dni:f.elements.dni.value,telefono:f.elements.telefono.value,matricula:f.elements.matricula.value,email:f.elements.email.value,clave:f.elements.clave.value,rubros:rub.map(x=>x.value),grupos:[...new Set(rub.map(x=>x.dataset.g))],zonas:zon})});
+      }
+      guardarTok(d.token);perfil=d.perfil;panel();
+    }catch(x){er.textContent=x.message;b.disabled=false}});
+}
+async function iniciar(){
+  if(!tok)return acceso("registro");
+  try{perfil=await api("/api/pro/yo");panel()}catch(e){guardarTok("");acceso("ingresar",e.status===401?"":e.message)}
+}
+function panel(){
+  header();clearTimeout(timer);
+  if(perfil.estado!=="aprobado"){
+    app.innerHTML=`<h1>Hola, ${esc(perfil.nombre.split(" ")[0])}</h1><div class="card"><h2>${perfil.estado==="rechazado"?"Tu cuenta no fue aprobada":"Estamos revisando tu cuenta"}</h2><p>${perfil.estado==="rechazado"?"Si creés que es un error, escribinos.":"Vamos a validar tus datos y, si corresponde, tu matrícula. Cuando la aprobemos, vas a ver acá los pedidos de tu zona."}</p>
+    <p class="note">Rubros: ${esc(perfil.rubros.join(", "))} · Zonas: ${esc(perfil.zonas.join(", "))}</p><button class="btn" id="rev" type="button">Volver a revisar</button></div>`;
+    document.getElementById("rev").addEventListener("click",iniciar);return;
+  }
+  app.innerHTML=`<h1>Hola, ${esc(perfil.nombre.split(" ")[0])}</h1><p class="note">${esc(perfil.rubros.join(", "))} · ${esc(perfil.zonas.join(", "))}</p>
+  <div class="tabs" role="tablist"><button class="tab" role="tab" data-v="disponibles" type="button">Pedidos disponibles</button><button class="tab" role="tab" data-v="mias" type="button">Mis respuestas</button></div><div id="cont" class="list"><p class="note">Cargando…</p></div>
+  <p class="note" style="margin-top:14px">Esta página se actualiza sola cada 30 segundos.</p>`;
+  app.querySelectorAll(".tab").forEach(b=>{b.setAttribute("aria-selected",b.dataset.v===vista);b.addEventListener("click",()=>{vista=b.dataset.v;panel()})});
+  cargar();
+}
+function adj(p){return p.adjuntos.length?`<div class="thumbs">${p.adjuntos.map((a,i)=>`<a href="#" data-src="/api/pro/adjunto/${p.id}/${esc(a.fid)}" data-v="${a.type.startsWith("video/")?1:""}" aria-label="Ver adjunto ${i+1}"><span class="note" style="display:grid;place-items:center;height:100%">${a.type.startsWith("video/")?"Video":"Foto"}</span></a>`).join("")}</div>`:""}
+async function cargarAdj(root){
+  for(const a of root.querySelectorAll("a[data-src]")){
+    try{const r=await fetch(a.dataset.src,{headers:{authorization:"Bearer "+tok}});if(!r.ok)continue;const u=URL.createObjectURL(await r.blob());
+      a.innerHTML=a.dataset.v?`<video src="${u}" muted playsinline preload="metadata"></video>`:`<img src="${u}" alt="">`;a.href=u;a.target="_blank";a.rel="noopener"}catch(_){}
+  }
+}
+function resumen(p){
+  return `<h3>N.º ${esc(p.num)} · ${esc(p.servicio||p.rubro)}</h3><div class="meta">${esc(p.zona)} · ${esc(p.cuando||"")} · ${new Date(p.creado).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})}</div>
+  <p>${esc(p.texto)}</p>${p.respuestas.length?`<ul>${p.respuestas.map(r=>`<li>${esc(r[0])} <b>${esc(r[1])}</b></li>`).join("")}</ul>`:""}${adj(p)}`;
+}
+async function cargar(){
+  const c=document.getElementById("cont");if(!c)return;
+  const borr={};c.querySelectorAll("input[data-k]").forEach(i=>{if(i.value)borr[i.dataset.k]=i.value});
+  try{
+    if(vista==="disponibles"){
+      const ps=await api("/api/pro/pedidos");
+      c.innerHTML=ps.length?ps.map(p=>`<article class="card ped">${resumen(p)}
+        <div class="price">${p.precio==null?"Sin precio de referencia: mandá tu presupuesto":money(p.precio)+(p.visita?" · visita de diagnóstico":"")}</div>
+        <form class="resp" data-id="${p.id}">${p.precio==null?`<label>Tu presupuesto de mano de obra (en pesos)<input data-k="m${p.id}" name="monto" inputmode="numeric" required placeholder="Ej.: 45000" value="${esc(borr["m"+p.id]||"")}"></label>`:""}
+          <label>Mensaje para el cliente (opcional)<input data-k="t${p.id}" name="mensaje" maxlength="600" placeholder="Ej.: Puedo ir el jueves a la mañana" value="${esc(borr["t"+p.id]||"")}"></label>
+          <button class="btn" type="submit">${p.precio==null?"Enviar presupuesto":"Acepto el valor"}</button><p class="err" role="alert"></p></form></article>`).join(""):`<div class="card empty">No hay pedidos nuevos de tus rubros y zonas en este momento.</div>`;
+      c.querySelectorAll("form.resp").forEach(f=>f.addEventListener("submit",async e=>{e.preventDefault();const er=f.querySelector(".err"),b=f.querySelector("button");er.textContent="";
+        const msg=f.elements.mensaje.value.trim();if(msg&&PRIV.test(msg)){er.textContent="Por seguridad, no compartas teléfonos, emails ni redes hasta que el cliente confirme y pague.";return}
+        const monto=f.elements.monto?Number(String(f.elements.monto.value).replace(/[^\d]/g,"")):undefined;
+        b.disabled=true;try{await api("/api/pro/ofertas",{method:"POST",body:JSON.stringify({pedido_id:+f.dataset.id,monto,mensaje:msg})});vista="mias";panel()}catch(x){er.textContent=x.message;b.disabled=false}}));
+    }else{
+      const os=await api("/api/pro/ofertas");
+      c.innerHTML=os.length?os.map(o=>`<article class="card ped">${resumen(o.pedido)}
+        <div><span class="tag ${o.resultado==="elegido"?"v":o.resultado==="otro"?"g":""}">${o.resultado==="elegido"?"¡El cliente te eligió!":o.resultado==="otro"?"El cliente eligió a otro profesional":"Esperando que el cliente elija"}</span> <span class="price">${money(o.monto)}</span></div>
+        ${o.resultado==="elegido"?`<p class="note">El pago y el intercambio de datos de contacto se habilitan en la próxima etapa. Central de Servicios te va a contactar para coordinar.</p>`:""}
+        <div class="pm">${o.mensajes.map(m=>`<p class="${m.autor==="pro"?"yo":"el"}">${esc(m.texto)}</p>`).join("")}</div>
+        ${o.resultado==="otro"?"":`<form class="pf" data-id="${o.oferta_id}"><input data-k="c${o.oferta_id}" name="t" maxlength="600" aria-label="Mensaje para el cliente" placeholder="Escribile al cliente" value="${esc(borr["c"+o.oferta_id]||"")}"><button class="btn" type="submit">Enviar</button></form><p class="err" data-e="${o.oferta_id}" role="alert"></p>`}</article>`).join(""):`<div class="card empty">Todavía no respondiste ningún pedido.</div>`;
+      c.querySelectorAll("form.pf").forEach(f=>f.addEventListener("submit",async e=>{e.preventDefault();const t=f.elements.t.value.trim(),er=c.querySelector(`.err[data-e="${f.dataset.id}"]`);er.textContent="";if(!t)return;
+        if(PRIV.test(t)){er.textContent="Por seguridad, no compartas teléfonos, emails ni redes hasta que el cliente confirme y pague.";return}
+        try{await api("/api/pro/mensajes",{method:"POST",body:JSON.stringify({oferta_id:+f.dataset.id,texto:t})});f.elements.t.value="";cargar()}catch(x){er.textContent=x.message}}));
+    }
+    cargarAdj(c);
+  }catch(e){if(e.status===401){guardarTok("");perfil=null;return acceso("ingresar","Tu sesión venció. Ingresá de nuevo.")}if(e.status===403){perfil.estado=e.data?.estado||"pendiente";return panel()}c.innerHTML=`<p class="err">${esc(e.message)}</p>`}
+  clearTimeout(timer);timer=setTimeout(()=>{if(document.visibilityState!=="hidden"&&!document.activeElement?.matches("input"))cargar();else timer=setTimeout(cargar,30000)},30000);
+}
+iniciar();
+}
+</script>
+</body>
+</html>

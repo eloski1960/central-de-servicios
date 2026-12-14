@@ -15,3 +15,51 @@ export function publico(p: any) {
     visita: p.visita, estado: p.estado, nota: p.nota, adjuntos: p.adjuntos, creado: p.creado, actualizado: p.actualizado,
   };
 }
+
+export const ZONAS = ["CABA", "GBA Norte", "GBA Oeste", "GBA Sur"];
+export const PRIV = /\d[\d\s.\-()]{6,}\d|@|wa\.me|whats?app|instagram|facebook|telegram|https?:\/\//i;
+export const AVISO_PRIV = "Por seguridad, no se pueden compartir teléfonos, emails, redes ni links hasta confirmar y pagar.";
+const enc = new TextEncoder();
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+export const sha256 = async (s: string) => hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+export const aleatorio = (n = 16) => hex(crypto.getRandomValues(new Uint8Array(n)).buffer);
+export async function hashClave(clave: string, salt: string) {
+  const k = await crypto.subtle.importKey("raw", enc.encode(clave), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: 120000 }, k, 256);
+  return hex(bits);
+}
+export function iguales(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+export const listaTexto = (v: unknown, maxItems: number, maxLen: number) =>
+  Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string").map((x: string) => x.trim().slice(0, maxLen)).filter(Boolean))].slice(0, maxItems) : [];
+export const nombrePila = (n: string) => (n || "").trim().split(/\s+/)[0] || "Profesional";
+
+export async function streamAdjunto(store: any, req: Request, clave: string, a: { type: string; size: number }) {
+  let start = 0, end = a.size - 1, status = 200;
+  const range = req.headers.get("range")?.match(/^bytes=(\d*)-(\d*)$/);
+  if (range) {
+    if (range[1] === "" && range[2] !== "") start = Math.max(0, a.size - Number(range[2]));
+    else { start = Number(range[1] || 0); if (range[2] !== "") end = Math.min(end, Number(range[2])); }
+    if (start > end || start >= a.size) return new Response(null, { status: 416, headers: { "content-range": `bytes */${a.size}` } });
+    status = 206;
+  }
+  const first = Math.floor(start / CHUNK), last = Math.floor(end / CHUNK);
+  const stream = new ReadableStream({
+    async start(ctrl) {
+      for (let i = first; i <= last; i++) {
+        const buf = (await store.get(`${clave}/${i}`, { type: "arrayBuffer" })) as ArrayBuffer | null;
+        if (!buf) { ctrl.error(new Error("parte faltante")); return; }
+        const from = i === first ? start - i * CHUNK : 0;
+        const to = i === last ? end - i * CHUNK + 1 : buf.byteLength;
+        ctrl.enqueue(new Uint8Array(buf, from, to - from));
+      }
+      ctrl.close();
+    },
+  });
+  const h: Record<string, string> = { "content-type": a.type, "content-length": String(end - start + 1), "accept-ranges": "bytes", "cache-control": "private, max-age=3600" };
+  if (status === 206) h["content-range"] = `bytes ${start}-${end}/${a.size}`;
+  return new Response(stream, { status, headers: h });
+}

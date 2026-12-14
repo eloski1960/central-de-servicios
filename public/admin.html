@@ -17,6 +17,8 @@ h1{font:800 26px/1.1 "Montserrat",sans-serif;margin:0 0 14px}
 button,select,input,textarea{font:inherit;color:inherit}
 .btn{min-height:40px;padding:0 16px;border:0;border-radius:8px;background:#FF7A00;color:#0A1A45;font-weight:700;cursor:pointer}
 .ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.4)}
+.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
 input,select,textarea{min-height:40px;padding:6px 10px;border:2px solid var(--line);border-radius:8px;background:var(--card)}
 .login{max-width:380px;margin:12vh auto;background:var(--card);border-radius:14px;padding:24px;display:grid;gap:12px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
@@ -55,7 +57,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const money=n=>n==null?"A cotizar":"$"+Math.round(n).toLocaleString("es-AR");
 const app=document.getElementById("app");
 let key="";try{key=sessionStorage.getItem("cs-admin")||""}catch(_){}
-let pedidos=[],filtro="";
+let pedidos=[],pros=[],filtro="",tab="pedidos";
 async function api(path,opt={}){
   const r=await fetch(path,{...opt,headers:{"x-admin-key":key,"content-type":"application/json",...(opt.headers||{})}});
   const d=await r.json().catch(()=>({}));
@@ -63,7 +65,7 @@ async function api(path,opt={}){
   return d;
 }
 async function cargar(){
-  try{pedidos=await api("/api/admin/pedidos");document.getElementById("out").hidden=false;lista()}
+  try{[pedidos,pros]=await Promise.all([api("/api/admin/pedidos"),api("/api/admin/profesionales")]);document.getElementById("out").hidden=false;tab==="pedidos"?lista():listaPros()}
   catch(e){if(e.status===401||e.status===503){try{sessionStorage.removeItem("cs-admin")}catch(_){}key="";loginView(e.message)}else app.innerHTML=`<p class="msg">${esc(e.message)}</p>`}
 }
 function loginView(err){
@@ -75,11 +77,26 @@ function bindLogin(){
 }
 function lista(){
   const vis=pedidos.filter(p=>!filtro||p.estado===filtro);
-  app.innerHTML=`<h1>Pedidos</h1><div class="bar"><select id="f" aria-label="Filtrar por estado"><option value="">Todos los estados</option>${Object.entries(EST).map(([k,v])=>`<option value="${k}" ${k===filtro?"selected":""}>${v}</option>`).join("")}</select><button class="btn" id="re" type="button">Actualizar</button><span>${vis.length} de ${pedidos.length} pedidos</span></div>
+  app.innerHTML=tabs()+`<div class="bar"><select id="f" aria-label="Filtrar por estado"><option value="">Todos los estados</option>${Object.entries(EST).map(([k,v])=>`<option value="${k}" ${k===filtro?"selected":""}>${v}</option>`).join("")}</select><button class="btn" id="re" type="button">Actualizar</button><span>${vis.length} de ${pedidos.length} pedidos</span></div>
   <div class="list">${vis.length?vis.map(card).join(""):`<p>No hay pedidos todavía.</p>`}</div>`;
+  bindTabs();
   document.getElementById("f").addEventListener("change",e=>{filtro=e.target.value;lista()});
   document.getElementById("re").addEventListener("click",cargar);
   app.querySelectorAll("form.side").forEach(f=>f.addEventListener("submit",guardar));
+}
+function tabs(){const np=pros.filter(x=>x.estado==="pendiente").length;return `<div class="bar"><button class="btn ${tab==="pedidos"?"":"alt"}" data-t="pedidos" type="button">Pedidos (${pedidos.length})</button><button class="btn ${tab==="pros"?"":"alt"}" data-t="pros" type="button">Profesionales${np?` · ${np} por aprobar`:""}</button></div>`}
+function bindTabs(){app.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.t;tab==="pedidos"?lista():listaPros()}))}
+const PEST={pendiente:"Por aprobar",aprobado:"Aprobado",rechazado:"Rechazado"};
+function listaPros(){
+  app.innerHTML=tabs()+`<div class="bar"><button class="btn" id="re" type="button">Actualizar</button><span>${pros.length} profesionales</span></div><div class="list">${pros.length?pros.map(p=>`<article class="p"><div>
+    <h2>${esc(p.nombre)} <span class="tag">${PEST[p.estado]||esc(p.estado)}</span></h2>
+    <div class="meta">${esc(p.email)} · WhatsApp ${esc(p.telefono)} · DNI ${esc(p.dni)} · desde ${new Date(p.creado).toLocaleDateString("es-AR")}</div>
+    <p><b>Rubros:</b> ${esc(p.rubros.join(", "))}<br><b>Zonas:</b> ${esc(p.zonas.join(", "))}${p.matricula?`<br><b>Matrícula:</b> ${esc(p.matricula)}`:""}</p>
+    <p class="meta">${p.ofertas} respuesta(s) a pedidos</p></div>
+    <div class="side"><button class="btn" data-pro="${p.id}" data-e="aprobado" type="button" ${p.estado==="aprobado"?"disabled":""}>Aprobar</button><button class="btn alt" data-pro="${p.id}" data-e="rechazado" type="button" ${p.estado==="rechazado"?"disabled":""}>Rechazar</button><span class="ok" role="status" data-s="${p.id}"></span></div></article>`).join(""):`<p>Todavía no se registró ningún profesional.</p>`}</div>`;
+  bindTabs();document.getElementById("re").addEventListener("click",cargar);
+  app.querySelectorAll("[data-pro]").forEach(b=>b.addEventListener("click",async()=>{const st=app.querySelector(`[data-s="${b.dataset.pro}"]`);st.textContent="Guardando…";
+    try{const r=await api("/api/admin/profesionales/"+b.dataset.pro,{method:"PATCH",body:JSON.stringify({estado:b.dataset.e})});pros=pros.map(x=>x.id===r.id?{...x,estado:r.estado}:x);listaPros()}catch(e){st.textContent=e.message}}));
 }
 function card(p){
   const fecha=new Date(p.creado).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"});
@@ -89,7 +106,8 @@ function card(p){
   <div class="meta">${esc(p.grupo)} · ${esc(p.zona)} · ${esc(p.cuando)} · ${esc(fecha)}</div>
   <p>${esc(p.texto)}</p>
   ${p.respuestas.length?`<ul>${p.respuestas.map(r=>`<li>${esc(r[0])} <b>${esc(r[1])}</b></li>`).join("")}</ul>`:""}
-  <div class="price">${money(p.precio)}${p.visita?' <span class="tag">Visita</span>':""}</div>
+  <div class="price">${money(p.precio_final??p.precio)}${p.visita?' <span class="tag">Visita</span>':""}</div>
+  <p class="meta">${p.n_ofertas?`${p.n_ofertas} respuesta(s) de profesionales`:"Sin respuestas de profesionales todavía"}${p.pro_nombre?` · Elegido: <b>${esc(p.pro_nombre)}</b>`:""}</p>
   ${p.adjuntos.length?`<div class="adj">${p.adjuntos.map((a,i)=>`<a href="/api/adjuntos/${esc(p.token)}/${esc(a.fid)}" target="_blank" rel="noopener" aria-label="Abrir adjunto ${i+1}">${a.type.startsWith("video/")?`<video src="/api/adjuntos/${esc(p.token)}/${esc(a.fid)}" muted preload="metadata"></video>`:`<img src="/api/adjuntos/${esc(p.token)}/${esc(a.fid)}" alt="">`}</a>`).join("")}</div>`:""}
   <p class="meta"><a href="${esc(seg)}" target="_blank" rel="noopener">Ver como lo ve el cliente</a></p>
   </div>
@@ -101,7 +119,7 @@ function card(p){
 }
 async function guardar(e){
   e.preventDefault();const f=e.target,st=f.querySelector("[role=status]");st.textContent="Guardando…";
-  try{const p=await api("/api/admin/pedidos/"+f.dataset.num,{method:"PATCH",body:JSON.stringify({estado:f.estado.value,nota:f.nota.value})});
+  try{const p=await api("/api/admin/pedidos/"+f.dataset.num,{method:"PATCH",body:JSON.stringify({estado:f.elements.estado.value,nota:f.elements.nota.value})});
     pedidos=pedidos.map(x=>x.num===p.num?p:x);st.textContent="Guardado"}
   catch(err){st.textContent=err.message}
 }
