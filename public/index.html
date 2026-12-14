@@ -116,6 +116,7 @@ form.pub input{min-height:44px;font:16px "Open Sans",sans-serif;padding:0 12px;b
 .rt{font-size:14px;color:var(--soft)}.stars{color:#FF7A00;letter-spacing:1px}
 .refs summary{cursor:pointer;font-weight:600;font-size:14px;color:#1F5BB5;min-height:28px}.refs p{margin:6px 0 0;font-size:14px;font-style:italic;color:var(--soft)}
 .tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.tl li{padding:8px 12px 8px 34px;border-radius:10px;background:var(--tint);color:var(--soft);position:relative}.tl li::before{content:"";position:absolute;left:12px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;border:2px solid var(--line)}.tl li.ok{color:var(--ink)}.tl li.ok::before{background:#0A1A45;border-color:#0A1A45}.tl li.now{color:var(--ink);font-weight:700;background:#fff1e3}.tl li.now::before{background:#FF7A00;border-color:#FF7A00}
+.tbtn{width:100%;margin-top:14px}
 .der{background:#eef3fd;color:#0A1A45;border-radius:12px;padding:10px 14px;font-size:15px}
 </style>
 <header class="hero band" id="inicio"><div class="wrap">
@@ -138,7 +139,7 @@ form.pub input{min-height:44px;font:16px "Open Sans",sans-serif;padding:0 12px;b
       <div class="files">
         <label class="addf"><input type="file" id="fin" accept="image/*,video/*" multiple><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="2"/></svg>Sumar fotos o videos</label>
         <div class="thumbs" id="thumbs"></div>
-        <p class="note" id="fnote">Opcional. Ayudan al profesional a entender el trabajo. Hasta 8 archivos, 50 MB cada uno.</p>
+        <p class="note" id="fnote">Opcional. Ayudan al profesional a entender el trabajo. Hasta 8 archivos, 50 MB cada uno. No subas fotos con teléfonos, direcciones ni otros datos personales.</p>
       </div>
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <p class="sample">Ejemplo cargado para probar. Precios con la regla de prueba: $25.000 por hora (no especializada) y $35.000 por hora (especializada), mínimo 1 hora. Los adjuntos se ven solo en tu dispositivo: en esta versión de prueba no se envían.</p>
@@ -148,6 +149,7 @@ form.pub input{min-height:44px;font:16px "Open Sans",sans-serif;padding:0 12px;b
       <div class="stamp">LISTA</div>
       <dl id="tdl"></dl>
       <div class="price"><div><small id="psmall">Valor estimado de mano de obra. Materiales aparte.</small></div><b id="tprice">$ —</b></div>
+      <div id="tsend"></div>
     </aside>
   </div>
 </div></header>
@@ -331,13 +333,13 @@ const R=[
   qs:[["¿Qué le pasa?",[["No enciende",1],["Hace ruido o pierde agua",1.5],["No enfría o no calienta",1.5]]]]},
  {s:"hogar",n:"Albañilería",t:"ne",d:"Revoques, humedad, cerámicos, contrapisos y cambios de puertas.",k:/corrediza|embutid|vano|demoler|romper (la |una )?pared|revo(c|qu)|rebo(c|qu)|pared|humedad|grieta|fisura|rajadura|contrapiso|carpeta|cer[aá]mic|azulejo|porcelanato|ladrillo|alba[nñ]il/i,
   qs:[["¿Qué trabajo es?",[["Revoque o reparación de pared",0],["Humedad o grietas",1],["Colocar cerámicos",0],["Contrapiso o carpeta",0],["Cambiar una puerta o abrir un vano",0,"V"]]],["¿Qué superficie, más o menos?",[["Hasta 3 m²",4],["De 3 a 10 m²",10],["Más de 10 m²",0,"V"]]],["¿Dónde?",[["Interior",0],["Exterior a nivel del piso",0],["Exterior en altura",2]]]]},
- {s:"hogar",n:"Pintura",t:"ne",d:"Ambientes, paredes, rejas y frentes.",k:/pint(ar|ura|or)/i,
-  qs:[["¿Qué hay que pintar?",[["Una pared o un detalle",3],["Un ambiente",8],["Dos o más ambientes",0,"V"],["Frente o exterior",0,"V"]]],["¿Hay que reparar antes?",[["No",0],["Sí, grietas o humedad",3]]]]},
+ {s:"hogar",n:"Pintura",t:"ne",d:"Ambientes, paredes, rejas, persianas y frentes.",k:/pint(ar|ura|or|en)|pi[nñ]tar/i,
+  qs:[["¿Qué hay que pintar?",[["Una pared o un detalle",3],["Rejas, persianas o aberturas",3],["Un ambiente",8],["Dos o más ambientes",0,"V"],["Frente o exterior",0,"V"]]],["¿Hay que reparar antes?",[["No",0],["Sí, grietas o humedad",3]]]]},
  {s:"hogar",n:"Techos",t:"ne",d:"Goteras, membranas y canaletas.",k:/techo|gotera|membrana|\bteja|azotea|terraza/i,
   qs:[["¿Qué pasa?",[["Gotera puntual",3],["Limpiar canaletas",2],["Membrana nueva",0,"V"]]]]},
  {s:"hogar",n:"Cerrajería",t:"es",d:"Cambio de cerraduras y llaves.",k:/cerradura|cerrajer|candado|traba de puerta|bocallave/i,
   qs:[["¿Qué necesitás?",[["Cambiar una cerradura",1],["Instalar cerradura de seguridad",2],["Arreglar una traba",1]]]]},
- {s:"hogar",n:"Carpintería",t:"ne",d:"Puertas, ventanas, persianas y muebles.",k:/carpinter|puerta|ventana|placard|bisagra|madera|persiana/i,
+ {s:"hogar",n:"Carpintería",t:"ne",d:"Puertas, ventanas, persianas y muebles.",k:/carpinter|puerta|ventana|placard|bisagra|madera|persiana|perciana/i,
   qs:[["¿Qué necesitás?",[["Ajustar una puerta o ventana",1],["Arreglar una persiana",1.5],["Un mueble a medida",0,"V"]]]]},
  {s:"hogar",n:"Limpieza",t:"ne",d:"Limpieza general, de vidrios y final de obra.",k:/limpi(ar|eza)|final de obra/i,
   qs:[["¿Qué tipo de limpieza?",[["General",3],["Vidrios",2],["Final de obra",6]]],["¿Qué tamaño tiene el lugar?",[["Hasta 2 ambientes",0],["3 o 4 ambientes",2],["Más grande",4]]]]},
@@ -372,6 +374,8 @@ function ticket(){
   $("tprice").textContent=st.done&&r?(p==null?"A cotizar":money(p)):"$ —";
   $("psmall").textContent=st.done&&r&&st.sel!=null?"Valor acordado con el profesional. Materiales aparte.":st.done&&r&&p==null?"Los profesionales cercanos te envían su presupuesto por el chat.":st.vis?"Valor de la visita: el profesional te pasa el presupuesto final.":"Valor estimado de mano de obra. Materiales aparte.";
   $("ticket").classList.toggle("done",!!st.done);
+  const ts=$("tsend");ts.innerHTML="";
+  if(st.done&&r&&!st.pub&&!r.stop){const b=document.createElement("button");b.type="button";b.className="btn tbtn";b.textContent=price()==null?"Pedir presupuestos":"Enviar pedido";b.addEventListener("click",()=>{const mb=[...$("msgs").querySelectorAll("button.btn")].find(x=>/^(Enviar pedido|Pedir presupuestos|Reintentar)/.test(x.textContent));if(mb){mb.scrollIntoView({block:"center",behavior:"smooth"});mb.click()}});ts.append(b)}
 }
 function chips(label,opts,sel,fn){
   const w=document.createElement("div");w.className="q";
@@ -495,7 +499,14 @@ async function enviar(p,b){
     cuando:st.cu,zona:st.zo,horas:r.t!=="cot"&&!st.otro?hours():null,precio:p,visita:!!st.vis};
   let data=null;
   try{const res=await fetch("/api/pedidos",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});if(res.ok)data=await res.json()}catch(_){}
-  if(data){
+  if(!data){
+    b.disabled=false;b.textContent="Reintentar";
+    const prev=b.parentNode.querySelector(".alert.envio");if(prev)prev.remove();
+    const enLinea=/netlify\.app$|centraldeservicios/.test(location.hostname);
+    const al=box("alert envio",enLinea?"<b>No pudimos guardar tu pedido.</b>Revisá tu conexión a internet y tocá Reintentar.":"<b>Esta es una vista previa sin conexión al sistema.</b>Los pedidos no se guardan acá. Para probar de verdad, entrá a central-de-servicios.netlify.app.");
+    b.after(al);return;
+  }
+  {
     st.token=data.token;st.num=data.num;$("tnum").textContent="N.º "+st.num;st.upErr="";
     const total=files.length;let k=0;
     for(const it of files){k++;try{await subir(st.token,it,(i,n)=>{b.textContent=`Subiendo archivo ${k} de ${total}… ${Math.round(i/n*100)}%`})}catch(e){st.upErr=`No se pudo subir un archivo: ${e.message}.`}}
@@ -544,7 +555,7 @@ $("fin").addEventListener("change",e=>{
     files.push({u:URL.createObjectURL(f),v:f.type.startsWith("video/"),f});
   }
   e.target.value="";
-  $("fnote").textContent=skipped?`No se sumaron ${skipped} archivo(s): solo fotos o videos, hasta 8 archivos de 50 MB.`:"Opcional. Ayudan al profesional a entender el trabajo. Hasta 8 archivos, 50 MB cada uno.";
+  $("fnote").textContent=skipped?`No se sumaron ${skipped} archivo(s): solo fotos o videos, hasta 8 archivos de 50 MB.`:"Opcional. Ayudan al profesional a entender el trabajo. Hasta 8 archivos, 50 MB cada uno. No subas fotos con teléfonos, direcciones ni otros datos personales.";
   drawFiles();render();
 });
 $("reg").addEventListener("submit",e=>{e.preventDefault();$("regok").innerHTML='<div class="ok">Registro de prueba recibido. En la versión real te contactamos para validar tus datos.</div>'});
