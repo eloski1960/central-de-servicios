@@ -535,10 +535,27 @@ async function seguir(token){
   setTimeout(()=>$("ticket").scrollIntoView({block:"start"}),50);
 }
 function detect(t){return R.find(r=>r.k.test(t))||null}
-function start(){
+async function start(ai){
   const txt=$("prob").value.trim();if(!txt){if(st.sec){st={sec:st.sec,a:[]};render()}else $("prob").focus();return}
-  const ms=R.filter(x=>x.k.test(txt)),r=ms[0]||null;st={txt,a:[],sec:r?r.s:chosen,r:null,num:String(Math.floor(Math.random()*9000)+1000)};
+  const ms=R.filter(x=>x.k.test(txt));st={txt,a:[],sec:chosen,r:null,num:String(Math.floor(Math.random()*9000)+1000)};
   $("tnum").textContent="N.º "+st.num;
+  const em=ms.find(x=>x.stop);if(em){pick(em);return}
+  let res=null;
+  if(ai!==false){
+    ticket();$("msgs").innerHTML='<div class="der">Analizando tu pedido…</div>';$("go").disabled=true;
+    try{const q=await fetch("/api/clasificar",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({texto:txt,opciones:R.filter(x=>!x.stop).map(x=>({n:x.n,g:x.s}))})});if(q.ok)res=await q.json()}catch(_){}
+    $("go").disabled=false;
+    if(st.txt!==txt||st.r)return;
+  }
+  if(res&&Array.isArray(res.servicios)){
+    if(res.emergencia==="gas"||res.emergencia==="med"){pick(R.find(x=>x.stop===res.emergencia));return}
+    if(res.emergencia==="fuego"){pick(R.find(x=>x.n==="Sin luz o chispas"));st.a=[0];render();return}
+    const list=res.servicios.map(n=>R.find(x=>x.n===n)).filter(Boolean);
+    if(list.length===1){pick(list[0]);return}
+    if(list.length>1){st.cand=list;setSect(null);render();return}
+    st.sec=res.grupo&&SECT[res.grupo]?res.grupo:chosen;setSect(st.sec);render();return;
+  }
+  const r=ms[0]||null;if(r)st.sec=r.s;
   if(r&&(r.s==="emer"||ms.length===1))pick(r);else if(ms.length>1){st.cand=ms.slice(0,4);setSect(null);render()}else{setSect(st.sec);render()}
 }
 document.querySelectorAll(".sect").forEach(b=>b.addEventListener("click",()=>{const s=b.dataset.s;chosen=s;st={sec:s,a:[],txt:""};$("prob").value="";$("prob").placeholder=s==="emer"?"Ej.: se reventó un caño y sale mucha agua":"Contanos con tus palabras";setSect(s);render();$("msgs").scrollIntoView({block:"nearest",behavior:"smooth"})}));
@@ -562,7 +579,7 @@ $("reg").addEventListener("submit",e=>{e.preventDefault();$("regok").innerHTML='
 let restored=false;const ht=location.hash.match(/^#pedido-([a-f0-9]{32})$/);if(ht){restored=true;seguir(ht[1])}
 const hm=!restored&&location.hash.match(/^#pedido-(\d+)$/);
 if(hm){try{const o=JSON.parse(localStorage.getItem("cs-pedido-"+hm[1])||"null");if(o&&o.r>=0){o.r=R[o.r];st=o;restored=true;$("prob").value=st.txt||"";$("tnum").textContent="N.º "+st.num;setSect(st.sec);render();$("msgs").insertAdjacentHTML("afterbegin",`<div class="der"><b>Seguimiento del pedido N.º ${esc(st.num)}</b>: acá ves las respuestas de los profesionales y el estado de tu pedido.</div>`);setTimeout(()=>$("ticket").scrollIntoView({block:"start"}),50)}}catch(_){}}
-if(!restored){start();st.a=[0,1,0];st.cu="Esta semana";st.zo="CABA";st.done=true;render();}
+if(!restored){start(false);st.a=[0,1,0];st.cu="Esta semana";st.zo="CABA";st.done=true;render();}
 }
 </script>
 </body>
