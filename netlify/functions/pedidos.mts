@@ -48,6 +48,7 @@ export default async (req: Request, context: any) => {
       let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
       const [o] = await db.sql`SELECT id, pro_id, monto FROM ofertas WHERE id = ${Number(b?.oferta_id) || 0} AND pedido_id = ${p.id}`;
       if (!o) return json({ error: "Profesional no encontrado" }, 404);
+      if (o.monto === null) return json({ error: "Este profesional todavía no te pasó su valor" }, 409);
       const r = await db.sql`UPDATE pedidos SET pro_id = ${o.pro_id}, precio_final = ${o.monto}, estado = 'asignado', actualizado = NOW()
         WHERE id = ${p.id} AND pro_id IS NULL AND estado IN ('recibido', 'buscando') RETURNING id`;
       if (!r.length) return json({ error: "Este pedido ya tiene un profesional elegido" }, 409);

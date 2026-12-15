@@ -114,16 +114,35 @@ export default async (req: Request, context: any) => {
     let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
     const [x] = await db.sql`SELECT * FROM pedidos WHERE id = ${Number(b?.pedido_id) || 0} AND estado IN ('recibido', 'buscando') AND pro_id IS NULL`;
     if (!x) return json({ error: "Este pedido ya no está disponible" }, 404);
-    const monto = x.precio !== null ? x.precio : Math.round(Number(b?.monto));
-    if (!Number.isFinite(monto) || monto < 1000 || monto > 50000000) return json({ error: "Poné un presupuesto válido en pesos" }, 400);
+    const tipo = ["aceptar", "cotizar", "consultar"].includes(b?.tipo) ? b.tipo : (x.precio !== null ? "aceptar" : "cotizar");
     const mensaje = texto(b?.mensaje, 600);
     if (mensaje && PRIV.test(mensaje)) return json({ error: AVISO_PRIV }, 422);
+    let monto: number | null = null;
+    if (tipo === "aceptar") {
+      if (x.precio === null) return json({ error: "Este pedido no tiene precio de referencia: mandá tu presupuesto" }, 400);
+      monto = x.precio;
+    } else if (tipo === "cotizar") {
+      monto = Math.round(Number(String(b?.monto ?? "").replace(/[^\d]/g, "")));
+      if (!Number.isFinite(monto) || monto < 1000 || monto > 50000000) return json({ error: "Poné un valor válido en pesos" }, 400);
+    } else if (!mensaje) return json({ error: "Escribí tu consulta para el cliente" }, 400);
     const r = await db.sql`INSERT INTO ofertas (pedido_id, pro_id, monto, mensaje) VALUES (${x.id}, ${pro.id}, ${monto}, ${mensaje})
       ON CONFLICT (pedido_id, pro_id) DO NOTHING RETURNING id`;
     if (!r.length) return json({ error: "Ya respondiste este pedido" }, 409);
     if (mensaje) await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${r[0].id}, 'pro', ${mensaje})`;
     await db.sql`UPDATE pedidos SET estado = 'buscando', actualizado = NOW() WHERE id = ${x.id} AND estado = 'recibido'`;
     return json({ ok: true, oferta_id: r[0].id }, 201);
+  }
+
+  if (req.method === "POST" && accion === "monto") {
+    let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+    const monto = Math.round(Number(String(b?.monto ?? "").replace(/[^\d]/g, "")));
+    if (!Number.isFinite(monto) || monto < 1000 || monto > 50000000) return json({ error: "Poné un valor válido en pesos" }, 400);
+    const r = await db.sql`UPDATE ofertas o SET monto = ${monto}, actualizado = NOW()
+      FROM pedidos x WHERE o.id = ${Number(b?.oferta_id) || 0} AND o.pro_id = ${pro.id} AND x.id = o.pedido_id
+        AND x.pro_id IS NULL AND x.estado IN ('recibido', 'buscando') RETURNING o.id`;
+    if (!r.length) return json({ error: "Ya no podés cambiar el valor de este pedido" }, 409);
+    await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${r[0].id}, 'sis', ${"Nuevo valor: $" + monto.toLocaleString("es-AR")})`;
+    return json({ ok: true, monto });
   }
 
   if (req.method === "POST" && accion === "mensajes") {

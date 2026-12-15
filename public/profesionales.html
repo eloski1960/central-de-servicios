@@ -45,8 +45,16 @@ legend{font-weight:700;padding:0 6px}
 .thumbs a{width:76px;height:76px;border-radius:8px;overflow:hidden;border:1px solid var(--line);display:block}
 .thumbs img,.thumbs video{width:100%;height:100%;object-fit:cover}
 .resp{display:grid;gap:8px;margin-top:10px}
-.pm{display:flex;flex-direction:column;gap:6px;margin:10px 0}.pm p{margin:0;padding:8px 12px;border-radius:12px;max-width:85%;font-size:15px}
-.pm .yo{background:#0A1A45;color:#fff;align-self:flex-end}.pm .el{background:var(--tint);align-self:flex-start}
+.pm{display:flex;flex-direction:column;gap:8px;margin:10px 0}.pm p{margin:0;padding:10px 14px;border-radius:14px;max-width:88%;font-size:17px;line-height:1.4}
+.pm p small{display:block;font-size:12px;font-weight:700;opacity:.75;margin-bottom:2px}
+.pm .yo{background:#0A1A45;color:#fff;align-self:flex-end}.pm .el{background:light-dark(#e3ebfb,#22345c);border:1px solid var(--line);align-self:flex-start}
+.pm .sis{background:#fff4e5;color:#7a3a00;align-self:center;font-size:14px;font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:8px}.acts .btn{flex:1 1 auto}
+.cnt{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:#FF7A00;color:#0A1A45;font-size:13px;font-weight:800}
+.aviso{position:sticky;top:0;z-index:5;background:#FF7A00;color:#0A1A45;font-weight:700;padding:12px 16px;border-radius:12px;margin:0 0 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;animation:lat 1s ease-in-out 3}
+.aviso button{margin-left:auto;background:#0A1A45;color:#fff;border:0;border-radius:8px;min-height:40px;padding:0 14px;font-weight:700;cursor:pointer}
+@keyframes lat{50%{transform:scale(1.03)}}
+@media(prefers-reduced-motion:reduce){.aviso{animation:none}}
 .pf{display:flex;gap:8px}.pf input{flex:1}
 .tag{display:inline-block;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:700;background:#fff1e3;color:#8a3a00}
 .tag.v{background:#e4f5e9;color:#0f4a22}.tag.g{background:var(--tint);color:var(--soft)}
@@ -125,11 +133,13 @@ function panel(){
     <p class="note">Rubros: ${esc(perfil.rubros.join(", "))} · Zonas: ${esc(perfil.zonas.join(", "))}</p><button class="btn" id="rev" type="button">Volver a revisar</button></div>`;
     document.getElementById("rev").addEventListener("click",iniciar);return;
   }
-  app.innerHTML=`<h1>Hola, ${esc(perfil.nombre.split(" ")[0])}</h1><p class="note">${esc(perfil.rubros.join(", "))} · ${esc(perfil.zonas.join(", "))}</p>
+  app.innerHTML=`<div id="aviso"></div><h1>Hola, ${esc(perfil.nombre.split(" ")[0])}</h1><p class="note">${esc(perfil.rubros.join(", "))} · ${esc(perfil.zonas.join(", "))}</p>
+  <div class="card" id="act" style="margin-top:12px"></div>
   <div class="tabs" role="tablist"><button class="tab" role="tab" data-v="disponibles" type="button">Pedidos disponibles</button><button class="tab" role="tab" data-v="mias" type="button">Mis respuestas</button></div><div id="cont" class="list"><p class="note">Cargando…</p></div>
-  <p class="note" style="margin-top:14px">Esta página se actualiza sola cada 30 segundos.</p>`;
-  app.querySelectorAll(".tab").forEach(b=>{b.setAttribute("aria-selected",b.dataset.v===vista);b.addEventListener("click",()=>{vista=b.dataset.v;panel()})});
-  cargar();
+  <p class="note" style="margin-top:14px">Esta página busca pedidos nuevos cada 30 segundos y te avisa con sonido mientras la tengas abierta.</p>`;
+  app.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{vista=b.dataset.v;pend=true;pintar(true)}));
+  cache=null;vistos=null;base=true;pend=true;nuevos.clear();
+  pintarAct();vigilar();
 }
 function adj(p){return p.adjuntos.length?`<div class="thumbs">${p.adjuntos.map((a,i)=>`<a href="#" data-src="/api/pro/adjunto/${p.id}/${esc(a.fid)}" data-v="${a.type.startsWith("video/")?1:""}" aria-label="Ver adjunto ${i+1}"><span class="note" style="display:grid;place-items:center;height:100%">${a.type.startsWith("video/")?"Video":"Foto"}</span></a>`).join("")}</div>`:""}
 async function cargarAdj(root){
@@ -142,35 +152,94 @@ function resumen(p){
   return `<h3>N.º ${esc(p.num)} · ${esc(p.servicio||p.rubro)}</h3><div class="meta">${esc(p.zona)} · ${esc(p.cuando||"")} · ${new Date(p.creado).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})}</div>
   <p>${esc(p.texto)}</p>${p.respuestas.length?`<ul>${p.respuestas.map(r=>`<li>${esc(r[0])} <b>${esc(r[1])}</b></li>`).join("")}</ul>`:""}${adj(p)}`;
 }
-async function cargar(){
-  const c=document.getElementById("cont");if(!c)return;
-  const borr={};c.querySelectorAll("input[data-k]").forEach(i=>{if(i.value)borr[i.dataset.k]=i.value});
+/* ---------- Avisos ---------- */
+let forzar=false,ctx=null,cache=null,pend=false,vistos=null,nuevos=new Set(),base=true;
+function sonar(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")ctx.resume();
+  [0,.25,.5].forEach((t,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=i===2?1175:880;g.gain.setValueAtTime(.0001,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.35,ctx.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+t+.22);o.connect(g).connect(ctx.destination);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.25)})}catch(_){}
+  try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(_){}}
+document.addEventListener("pointerdown",()=>{try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(_){}},{once:true});
+function pintarAct(){
+  const el=document.getElementById("act");if(!el)return;
+  const perm=("Notification" in window)?Notification.permission:"na";
+  el.innerHTML=perm==="granted"?`<b>Avisos activados.</b> <span class="note">Suena y te llega una notificación cuando entra un pedido o un mensaje, mientras esta página esté abierta.</span> <button class="btn ghost" id="prb" type="button" style="min-height:36px;margin-top:6px">Probar sonido</button>`
+    :`<b>Activá los avisos</b> para enterarte de los pedidos nuevos sin tener que mirar la pantalla. <div style="margin-top:8px"><button class="btn" id="act-b" type="button">Activar avisos</button></div>${perm==="denied"?'<p class="note">El navegador tiene las notificaciones bloqueadas para este sitio: habilitalas desde el candado de la barra de direcciones. El sonido igual funciona.</p>':""}`;
+  const b=document.getElementById("act-b");if(b)b.addEventListener("click",async()=>{sonar();try{if(perm==="default")await Notification.requestPermission()}catch(_){}try{localStorage.setItem("cs-pro-av","1")}catch(_){}pintarAct()});
+  const p=document.getElementById("prb");if(p)p.addEventListener("click",sonar);
+}
+function avisar(txt){
+  sonar();
+  const n=nuevos.size;document.title=(n?`(${n}) `:"")+"Profesionales · Central de Servicios";
+  const a=document.getElementById("aviso");if(a){a.innerHTML=`<div class="aviso" role="alert"><span>${esc(txt)}</span><button type="button">Ver</button></div>`;
+    a.querySelector("button").addEventListener("click",()=>{vista=/mensaje|eligió/.test(txt)?"mias":"disponibles";a.innerHTML="";pend=true;pintar(true);window.scrollTo({top:0,behavior:"smooth"})})}
+  try{if("Notification" in window&&Notification.permission==="granted"&&document.visibilityState==="hidden"){const n=new Notification("Central de Servicios",{body:txt,tag:"cs-pro",renotify:true});n.onclick=()=>{window.focus();n.close()}}}catch(_){}
+}
+let seq=0;
+async function vigilar(){
+  clearTimeout(timer);const yo=++seq;
   try{
-    if(vista==="disponibles"){
-      const ps=await api("/api/pro/pedidos");
-      c.innerHTML=ps.length?ps.map(p=>`<article class="card ped">${resumen(p)}
-        <div class="price">${p.precio==null?"Sin precio de referencia: mandá tu presupuesto":money(p.precio)+(p.visita?" · visita de diagnóstico":"")}</div>
-        <form class="resp" data-id="${p.id}">${p.precio==null?`<label>Tu presupuesto de mano de obra (en pesos)<input data-k="m${p.id}" name="monto" inputmode="numeric" required placeholder="Ej.: 45000" value="${esc(borr["m"+p.id]||"")}"></label>`:""}
-          <label>Mensaje para el cliente (opcional)<input data-k="t${p.id}" name="mensaje" maxlength="600" placeholder="Ej.: Puedo ir el jueves a la mañana" value="${esc(borr["t"+p.id]||"")}"></label>
-          <button class="btn" type="submit">${p.precio==null?"Enviar presupuesto":"Acepto el valor"}</button><p class="err" role="alert"></p></form></article>`).join(""):`<div class="card empty">No hay pedidos nuevos de tus rubros y zonas en este momento.</div>`;
-      c.querySelectorAll("form.resp").forEach(f=>f.addEventListener("submit",async e=>{e.preventDefault();const er=f.querySelector(".err"),b=f.querySelector("button");er.textContent="";
-        const msg=f.elements.mensaje.value.trim();if(msg&&PRIV.test(msg)){er.textContent="Por seguridad, no compartas teléfonos, emails ni redes hasta que el cliente confirme y pague.";return}
-        const monto=f.elements.monto?Number(String(f.elements.monto.value).replace(/[^\d]/g,"")):undefined;
-        b.disabled=true;try{await api("/api/pro/ofertas",{method:"POST",body:JSON.stringify({pedido_id:+f.dataset.id,monto,mensaje:msg})});vista="mias";panel()}catch(x){er.textContent=x.message;b.disabled=false}}));
-    }else{
-      const os=await api("/api/pro/ofertas");
-      c.innerHTML=os.length?os.map(o=>`<article class="card ped">${resumen(o.pedido)}
-        <div><span class="tag ${o.resultado==="elegido"?"v":o.resultado==="otro"?"g":""}">${o.resultado==="elegido"?"¡El cliente te eligió!":o.resultado==="otro"?"El cliente eligió a otro profesional":"Esperando que el cliente elija"}</span> <span class="price">${money(o.monto)}</span></div>
-        ${o.resultado==="elegido"?`<p class="note">El pago y el intercambio de datos de contacto se habilitan en la próxima etapa. Central de Servicios te va a contactar para coordinar.</p>`:""}
-        <div class="pm">${o.mensajes.map(m=>`<p class="${m.autor==="pro"?"yo":"el"}">${esc(m.texto)}</p>`).join("")}</div>
-        ${o.resultado==="otro"?"":`<form class="pf" data-id="${o.oferta_id}"><input data-k="c${o.oferta_id}" name="t" maxlength="600" aria-label="Mensaje para el cliente" placeholder="Escribile al cliente" value="${esc(borr["c"+o.oferta_id]||"")}"><button class="btn" type="submit">Enviar</button></form><p class="err" data-e="${o.oferta_id}" role="alert"></p>`}</article>`).join(""):`<div class="card empty">Todavía no respondiste ningún pedido.</div>`;
-      c.querySelectorAll("form.pf").forEach(f=>f.addEventListener("submit",async e=>{e.preventDefault();const t=f.elements.t.value.trim(),er=c.querySelector(`.err[data-e="${f.dataset.id}"]`);er.textContent="";if(!t)return;
-        if(PRIV.test(t)){er.textContent="Por seguridad, no compartas teléfonos, emails ni redes hasta que el cliente confirme y pague.";return}
-        try{await api("/api/pro/mensajes",{method:"POST",body:JSON.stringify({oferta_id:+f.dataset.id,texto:t})});f.elements.t.value="";cargar()}catch(x){er.textContent=x.message}}));
+    const [ps,os]=await Promise.all([api("/api/pro/pedidos"),api("/api/pro/ofertas")]);
+    if(yo!==seq)return;
+    const firma=o=>o.oferta_id+":"+o.mensajes.filter(m=>m.autor==="cli").length+":"+o.resultado;
+    const ahora={p:new Set(ps.map(p=>p.id)),o:new Map(os.map(o=>[o.oferta_id,firma(o)]))};
+    if(vistos&&!base){
+      const np=ps.filter(p=>!vistos.p.has(p.id));np.forEach(p=>nuevos.add(p.id));
+      const cm=os.filter(o=>vistos.o.has(o.oferta_id)&&vistos.o.get(o.oferta_id)!==ahora.o.get(o.oferta_id));
+      const eleg=cm.find(o=>o.resultado==="elegido"&&!String(vistos.o.get(o.oferta_id)).endsWith(":elegido"));
+      if(eleg)avisar(`¡El cliente te eligió para el pedido N.º ${eleg.pedido.num}!`);
+      else if(np.length)avisar(np.length===1?`Pedido nuevo: ${np[0].servicio||np[0].rubro} en ${np[0].zona}`:`${np.length} pedidos nuevos para vos`);
+      else if(cm.length)avisar(`Nuevo mensaje de un cliente (pedido N.º ${cm[0].pedido.num})`);
     }
-    cargarAdj(c);
-  }catch(e){if(e.status===401){guardarTok("");perfil=null;return acceso("ingresar","Tu sesión venció. Ingresá de nuevo.")}if(e.status===403){perfil.estado=e.data?.estado||"pendiente";return panel()}c.innerHTML=`<p class="err">${esc(e.message)}</p>`}
-  clearTimeout(timer);timer=setTimeout(()=>{if(document.visibilityState!=="hidden"&&!document.activeElement?.matches("input"))cargar();else timer=setTimeout(cargar,30000)},30000);
+    base=false;vistos=ahora;
+    const cambio=JSON.stringify([ps,os])!==JSON.stringify(cache&&[cache.ps,cache.os]);
+    cache={ps,os};if(cambio)pend=true;pintar(forzar);forzar=false;
+  }catch(e){if(e.status===401){guardarTok("");perfil=null;return acceso("ingresar","Tu sesión venció. Ingresá de nuevo.")}if(e.status===403){perfil.estado=e.data?.estado||"pendiente";return panel()}
+    const c=document.getElementById("cont");if(c&&!cache)c.innerHTML=`<p class="err">${esc(e.message)}</p>`}
+  if(yo===seq)timer=setTimeout(vigilar,30000);
+}
+function aviso(){return `Por seguridad, no compartas teléfonos, emails ni redes hasta que el cliente confirme y pague.`}
+function burbuja(m,cli){return m.autor==="sis"?`<p class="sis">${esc(m.texto)}</p>`:`<p class="${m.autor==="pro"?"yo":"el"}"><small>${m.autor==="pro"?"Vos":"Cliente"}</small>${esc(m.texto)}</p>`}
+function pintar(fz){
+  const c=document.getElementById("cont");if(!c||!cache)return;
+  app.querySelectorAll(".tab").forEach(b=>{b.setAttribute("aria-selected",b.dataset.v===vista);const n=b.dataset.v==="disponibles"?cache.ps.length:0;b.innerHTML=(b.dataset.v==="disponibles"?"Pedidos disponibles":"Mis respuestas")+(n?`<span class="cnt">${n}</span>`:"")});
+  if(!pend)return;
+  const act=document.activeElement;if(!fz&&act&&c.contains(act)&&act.matches("input")&&act.value)return;
+  if(fz&&act&&act.blur)act.blur();
+  pend=false;
+  const borr={};c.querySelectorAll("input[data-k]").forEach(i=>{if(i.value)borr[i.dataset.k]=i.value});
+  if(vista==="disponibles"){
+    nuevos.clear();document.title="Profesionales · Central de Servicios";
+    const ps=cache.ps;
+    c.innerHTML=ps.length?ps.map(p=>`<article class="card ped">${resumen(p)}
+      <div class="price">${p.precio==null?"Sin precio de referencia":"Valor de referencia: "+money(p.precio)+(p.visita?" · visita de diagnóstico":"")}</div>
+      <form class="resp" data-id="${p.id}" data-ref="${p.precio==null?"":p.precio}">
+        <label>${p.precio==null?"Tu presupuesto de mano de obra (en pesos)":"¿Otro valor? Escribilo acá (opcional)"}<input data-k="m${p.id}" name="monto" inputmode="numeric" placeholder="Ej.: 45000" value="${esc(borr["m"+p.id]||"")}"></label>
+        <label>Mensaje o consulta para el cliente<input data-k="t${p.id}" name="mensaje" maxlength="600" placeholder="Ej.: ¿La persiana es de madera o de aluminio?" value="${esc(borr["t"+p.id]||"")}"></label>
+        <div class="acts">${p.precio==null?`<button class="btn" type="submit" data-t="cotizar">Enviar presupuesto</button>`:`<button class="btn" type="submit" data-t="aceptar">Acepto ${money(p.precio)}</button><button class="btn ghost" type="submit" data-t="cotizar">Propongo otro valor</button>`}<button class="btn ghost" type="submit" data-t="consultar">Solo consultar</button></div>
+        <p class="note">Con "Solo consultar" le escribís al cliente sin pasar valor todavía. Lo podés pasar o cambiar después, en Mis respuestas.</p>
+        <p class="err" role="alert"></p></form></article>`).join(""):`<div class="card empty">No hay pedidos nuevos de tus rubros y zonas en este momento. Te avisamos con sonido cuando entre uno.</div>`;
+    c.querySelectorAll("form.resp").forEach(f=>f.addEventListener("submit",async e=>{e.preventDefault();const er=f.querySelector(".err"),b=e.submitter||f.querySelector("button"),tipo=b.dataset.t;er.textContent="";
+      const msg=f.elements.mensaje.value.trim();if(msg&&PRIV.test(msg)){er.textContent=aviso();return}
+      const monto=Number(String(f.elements.monto.value).replace(/[^\d]/g,""))||0;
+      if(tipo==="cotizar"&&monto<1000){er.textContent="Escribí tu valor en pesos (por ejemplo, 45000).";f.elements.monto.focus();return}
+      if(tipo==="consultar"&&!msg){er.textContent="Escribí tu consulta para el cliente.";f.elements.mensaje.focus();return}
+      f.querySelectorAll("button").forEach(x=>x.disabled=true);
+      try{await api("/api/pro/ofertas",{method:"POST",body:JSON.stringify({pedido_id:+f.dataset.id,tipo,monto:tipo==="cotizar"?monto:undefined,mensaje:msg})});vista="mias";cache=null;forzar=true;vigilar()}catch(x){er.textContent=x.message;f.querySelectorAll("button").forEach(y=>y.disabled=false)}}));
+  }else{
+    const os=cache.os;
+    c.innerHTML=os.length?os.map(o=>`<article class="card ped">${resumen(o.pedido)}
+      <div><span class="tag ${o.resultado==="elegido"?"v":o.resultado==="otro"?"g":""}">${o.resultado==="elegido"?"¡El cliente te eligió!":o.resultado==="otro"?"El cliente eligió a otro profesional":"Esperando que el cliente elija"}</span> <span class="price">${o.monto==null?"Sin valor todavía":"Tu valor: "+money(o.monto)}</span></div>
+      ${o.resultado==="elegido"?`<p class="note">El pago y el intercambio de datos de contacto se habilitan en la próxima etapa. Central de Servicios te va a contactar para coordinar.</p>`:""}
+      <div class="pm">${o.mensajes.map(m=>burbuja(m)).join("")}</div>
+      ${o.resultado==="pendiente"?`<form class="pf vm" data-id="${o.oferta_id}"><input data-k="v${o.oferta_id}" name="v" inputmode="numeric" aria-label="${o.monto==null?"Tu valor":"Nuevo valor"}" placeholder="${o.monto==null?"Pasale tu valor en pesos":"Cambiar mi valor (en pesos)"}" value="${esc(borr["v"+o.oferta_id]||"")}"><button class="btn ghost" type="submit">${o.monto==null?"Pasar valor":"Cambiar valor"}</button></form>`:""}
+      ${o.resultado==="otro"?"":`<form class="pf ms" data-id="${o.oferta_id}" style="margin-top:8px"><input data-k="c${o.oferta_id}" name="t" maxlength="600" aria-label="Mensaje para el cliente" placeholder="Escribile al cliente" value="${esc(borr["c"+o.oferta_id]||"")}"><button class="btn" type="submit">Enviar</button></form>`}<p class="err" data-e="${o.oferta_id}" role="alert"></p></article>`).join(""):`<div class="card empty">Todavía no respondiste ningún pedido.</div>`;
+    c.querySelectorAll("form.ms").forEach(f=>f.addEventListener("submit",async e=>{e.preventDefault();const t=f.elements.t.value.trim(),er=c.querySelector(`.err[data-e="${f.dataset.id}"]`);er.textContent="";if(!t)return;
+      if(PRIV.test(t)){er.textContent=aviso();return}
+      try{await api("/api/pro/mensajes",{method:"POST",body:JSON.stringify({oferta_id:+f.dataset.id,texto:t})});f.elements.t.value="";forzar=true;vigilar()}catch(x){er.textContent=x.message}}));
+    c.querySelectorAll("form.vm").forEach(f=>f.addEventListener("submit",async e=>{e.preventDefault();const v=Number(String(f.elements.v.value).replace(/[^\d]/g,""))||0,er=c.querySelector(`.err[data-e="${f.dataset.id}"]`);er.textContent="";
+      if(v<1000){er.textContent="Escribí tu valor en pesos (por ejemplo, 45000).";return}
+      try{await api("/api/pro/monto",{method:"POST",body:JSON.stringify({oferta_id:+f.dataset.id,monto:v})});f.elements.v.value="";forzar=true;vigilar()}catch(x){er.textContent=x.message}}));
+  }
+  cargarAdj(c);
 }
 iniciar();
 }
