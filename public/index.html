@@ -122,7 +122,7 @@ summary.ph{cursor:pointer;list-style:none}summary.ph::-webkit-details-marker{dis
 .der{background:#eef3fd;color:#0A1A45;border-radius:12px;padding:10px 14px;font-size:15px}
 </style>
 <header class="hero band" id="inicio"><div class="wrap">
-  <h1>Contá qué necesitás y sabé <em>cuánto cuesta</em> antes de que alguien toque el timbre</h1>
+  <h1>Contá tu problema, mirá el precio y <em>elegí quién lo resuelve</em></h1>
   <p class="lead">Elegí un grupo o escribí directamente lo que necesitás: desde revocar una pared hasta una mudanza. Te derivamos al profesional adecuado de tu zona, ves el valor y pagás a Central, que retiene el dinero hasta que el trabajo esté terminado.</p>
   <div class="sects" id="sects" role="group" aria-label="Grupos de servicios">
     <button type="button" class="sect" data-s="hogar"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 22L24 9l16 13v17H8z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><rect x="20" y="27" width="8" height="12" fill="#FF7A00"/></svg><b>Hogar</b><small>Arreglos, instalaciones y obra</small></button>
@@ -318,8 +318,10 @@ const R=[
   qs:[["¿Por cuántas horas?",[["4 horas",4],["8 horas",8],["Noche completa",10]]],["¿Quién necesita el cuidado?",[["Adulto mayor",0],["Persona con movilidad reducida",0],["Niño o niña",0]]]]},
  {s:"pers",n:"Peluquería y estética",t:"cot",d:"Corte, manicuría y masajes a domicilio.",k:/peluquer|corte de pelo|manicur|depila|maquilla|est[eé]tica|masaje/i,
   qs:[["¿Qué servicio?",[["Peluquería",0],["Manicuría",0],["Depilación",0],["Masajes",0]]]]},
- {s:"hogar",n:"Plomería",t:"ne",d:"Pérdidas, canillas, inodoros y destapaciones.",k:/agua|p[eé]rdida|canilla|grifer|inodoro|mochila|pileta|ca[nñ]er|destap|bidet|ducha|tanque|llave de paso/i,
+ {s:"hogar",n:"Plomería",t:"ne",d:"Pérdidas, canillas, inodoros y destapaciones.",k:/agua|p[eé]rdida|canilla|grifer|inodoro|mochila|pileta|ca[nñ]er|destap|bidet|ducha|llave de paso/i,
   qs:[["¿Qué está pasando?",[["Pérdida de agua",1.5],["Canilla o grifería",1.5],["Inodoro o mochila",1.5],["Destapación",1.5],["Instalación nueva",2]]],["¿La cañería se ve?",[["A la vista",0],["Dentro de la pared",1.5],["No sé",.5]]]]},
+ {s:"hogar",n:"Tanques de agua",t:"ne",d:"Cambio, instalación y limpieza de tanques de agua.",k:/(?<!termo)tanque|flotante|bomba (de agua|presurizadora)/i,
+  qs:[["¿Qué hay que hacer?",[["Cambiar el tanque (bajar el viejo y subir el nuevo)",6],["Instalar un tanque nuevo",5],["Limpiar el tanque",2.5],["Flotante, conexiones o bomba",1.5]]],["¿Qué capacidad tiene el tanque nuevo o actual?",[["Hasta 600 litros",0],["Entre 750 y 1100 litros",1.5],["Más grande, o son varios tanques",3]]],["¿Cómo se llega al tanque?",[["Terraza con escalera fija",0],["Techo o altura sin acceso cómodo",1.5],["Hay que subirlo por fuera, con soga o aparejo",3]]]]},
  {s:"hogar",n:"Gas",t:"es",d:"Calefones, cocinas y estufas con gasista matriculado.",k:/gas|calef[oó]n|termotanque|cocina|horno|estufa|anafe/i,
   qs:[["¿Hay olor a gas ahora?",[["Sí",0,"gas"],["No",0]]],["¿Qué necesitás?",[["Instalar calefón o termotanque",3.5],["Instalar cocina u horno",2.5],["Estufa de tiro balanceado",3],["Revisión de artefactos",2.5]]]]},
  {s:"hogar",n:"Electricidad",t:"es",d:"Térmicas, enchufes, luminarias y circuitos.",k:/luz|enchufe|tomacorriente|t[eé]rmica|disyuntor|cable|el[eé]ctric|ventilador|l[aá]mpara|tablero/i,
