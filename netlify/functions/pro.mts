@@ -20,7 +20,7 @@ async function nuevaSesion(proId: number) {
 }
 const perfil = (p: any) => ({
   nombre: p.nombre, email: p.email, telefono: p.telefono, matricula: p.matricula,
-  rubros: p.rubros, grupos: p.grupos, zonas: p.zonas, estado: p.estado,
+  rubros: p.rubros, grupos: p.grupos, zonas: p.zonas, estado: p.estado, rubros_pend: p.rubros_pend ?? [],
 });
 const pedidoParaPro = (x: any) => ({
   id: x.id, num: numDe(x.id), texto: x.texto, grupo: x.grupo, servicio: x.servicio, rubro: x.rubro,
@@ -71,6 +71,41 @@ export default async (req: Request, context: any) => {
   if (!pro) return json({ error: "Tu sesión venció. Ingresá de nuevo." }, 401);
 
   if (req.method === "GET" && accion === "yo") return json(perfil(pro));
+
+  if (req.method === "POST" && accion === "perfil") {
+    let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+    const pares: [string, string][] = (Array.isArray(b?.rubros) ? b.rubros : []).slice(0, 40)
+      .map((x: any) => [texto(x?.[0], 60), texto(x?.[1], 60)]).filter((x: any) => x[0] && x[1]);
+    const zonas = listaTexto(b?.zonas, 4, 20).filter((z) => ZONAS.includes(z));
+    if (!pares.length) return json({ error: "Elegí al menos un trabajo que hagas" }, 400);
+    if (!zonas.length) return json({ error: "Elegí al menos una zona" }, 400);
+    const telefono = texto(b?.telefono, 30);
+    if (!telefono) return json({ error: "Falta tu WhatsApp" }, 400);
+    const matricula = texto(b?.matricula, 60);
+    if (b?.clave_nueva) {
+      if (typeof b.clave_nueva !== "string" || b.clave_nueva.length < 8) return json({ error: "La contraseña nueva tiene que tener al menos 8 caracteres" }, 400);
+      if (!iguales(await hashClave(String(b?.clave_actual ?? ""), pro.salt), pro.hash)) return json({ error: "La contraseña actual no es correcta" }, 400);
+    }
+    const uniq = (a: string[]) => [...new Set(a)];
+    const actuales: string[] = pro.rubros ?? [];
+    let activos = pares, pend: [string, string][] = [];
+    if (pro.estado === "aprobado") {
+      activos = pares.filter(([n]) => actuales.includes(n));
+      pend = pares.filter(([n]) => !actuales.includes(n));
+    }
+    const cambioDatos = telefono !== pro.telefono || matricula !== pro.matricula;
+    const [r] = await db.sql`UPDATE profesionales SET telefono = ${telefono}, matricula = ${matricula},
+        rubros = ${JSON.stringify(uniq(activos.map((x) => x[0])))}::jsonb, grupos = ${JSON.stringify(uniq(activos.map((x) => x[1])))}::jsonb,
+        rubros_pend = ${JSON.stringify(uniq(pend.map((x) => x[0])))}::jsonb, grupos_pend = ${JSON.stringify(uniq(pend.map((x) => x[1])))}::jsonb,
+        zonas = ${JSON.stringify(zonas)}::jsonb,
+        cambios = CASE WHEN ${cambioDatos || pend.length > 0} THEN NOW() ELSE cambios END
+      WHERE id = ${pro.id} RETURNING *`;
+    if (b?.clave_nueva) {
+      const salt = aleatorio(16);
+      await db.sql`UPDATE profesionales SET salt = ${salt}, hash = ${await hashClave(b.clave_nueva, salt)} WHERE id = ${pro.id}`;
+    }
+    return json({ perfil: perfil(r), pendientes: pend.map((x) => x[0]) });
+  }
 
   if (req.method === "POST" && accion === "salir") {
     const t = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");

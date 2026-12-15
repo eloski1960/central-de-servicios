@@ -22,13 +22,23 @@ export default async (req: Request, context: any) => {
     const pid = Number(context.params?.num);
     if (req.method === "GET" && !context.params?.num) {
       const rows = await db.sql`
-        SELECT p.id, p.email, p.nombre, p.dni, p.telefono, p.matricula, p.rubros, p.zonas, p.estado, p.creado,
+        SELECT p.id, p.email, p.nombre, p.dni, p.telefono, p.matricula, p.rubros, p.zonas, p.estado, p.creado, p.rubros_pend, p.grupos_pend, p.grupos, p.cambios,
           (SELECT COUNT(*) FROM ofertas o WHERE o.pro_id = p.id) AS ofertas
-        FROM profesionales p ORDER BY (p.estado = 'pendiente') DESC, p.creado DESC LIMIT 500`;
+        FROM profesionales p ORDER BY (p.estado = 'pendiente' OR jsonb_array_length(p.rubros_pend) > 0) DESC, p.creado DESC LIMIT 500`;
       return json(rows.map((r: any) => ({ ...r, ofertas: Number(r.ofertas) })));
     }
     if (req.method === "PATCH" && Number.isInteger(pid) && pid > 0) {
       let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+      if (b?.rubros === "aprobar" || b?.rubros === "rechazar") {
+        const [p] = await db.sql`SELECT rubros, grupos, rubros_pend, grupos_pend FROM profesionales WHERE id = ${pid}`;
+        if (!p) return json({ error: "Profesional no encontrado" }, 404);
+        const u = (a: string[]) => [...new Set(a)];
+        const rubros = b.rubros === "aprobar" ? u([...p.rubros, ...p.rubros_pend]) : p.rubros;
+        const grupos = b.rubros === "aprobar" ? u([...p.grupos, ...p.grupos_pend]) : p.grupos;
+        const [r] = await db.sql`UPDATE profesionales SET rubros = ${JSON.stringify(rubros)}::jsonb, grupos = ${JSON.stringify(grupos)}::jsonb,
+          rubros_pend = '[]'::jsonb, grupos_pend = '[]'::jsonb WHERE id = ${pid} RETURNING id, estado, rubros, rubros_pend`;
+        return json(r);
+      }
       const estado = ["pendiente", "aprobado", "rechazado"].includes(b?.estado) ? b.estado : null;
       if (!estado) return json({ error: "Estado inválido" }, 400);
       const [r] = await db.sql`UPDATE profesionales SET estado = ${estado} WHERE id = ${pid} RETURNING id, estado`;

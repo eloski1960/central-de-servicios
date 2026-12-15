@@ -130,12 +130,13 @@ function panel(){
   header();clearTimeout(timer);
   if(perfil.estado!=="aprobado"){
     app.innerHTML=`<h1>Hola, ${esc(perfil.nombre.split(" ")[0])}</h1><div class="card"><h2>${perfil.estado==="rechazado"?"Tu cuenta no fue aprobada":"Estamos revisando tu cuenta"}</h2><p>${perfil.estado==="rechazado"?"Si creés que es un error, escribinos.":"Vamos a validar tus datos y, si corresponde, tu matrícula. Cuando la aprobemos, vas a ver acá los pedidos de tu zona."}</p>
-    <p class="note">Rubros: ${esc(perfil.rubros.join(", "))} · Zonas: ${esc(perfil.zonas.join(", "))}</p><button class="btn" id="rev" type="button">Volver a revisar</button></div>`;
-    document.getElementById("rev").addEventListener("click",iniciar);return;
+    <p class="note">Rubros: ${esc(perfil.rubros.join(", "))} · Zonas: ${esc(perfil.zonas.join(", "))}</p><div class="acts"><button class="btn" id="rev" type="button">Volver a revisar</button><button class="btn ghost" id="edt" type="button">Editar mis datos</button></div></div><div id="pf-pend" style="margin-top:14px"></div>`;
+    document.getElementById("rev").addEventListener("click",iniciar);
+    document.getElementById("edt").addEventListener("click",()=>{formPerfil(document.getElementById("pf-pend"),()=>panel())});return;
   }
   app.innerHTML=`<div id="aviso"></div><h1>Hola, ${esc(perfil.nombre.split(" ")[0])}</h1><p class="note">${esc(perfil.rubros.join(", "))} · ${esc(perfil.zonas.join(", "))}</p>
   <div class="card" id="act" style="margin-top:12px"></div>
-  <div class="tabs" role="tablist"><button class="tab" role="tab" data-v="disponibles" type="button">Pedidos disponibles</button><button class="tab" role="tab" data-v="mias" type="button">Mis respuestas</button></div><div id="cont" class="list"><p class="note">Cargando…</p></div>
+  <div class="tabs" role="tablist"><button class="tab" role="tab" data-v="disponibles" type="button">Pedidos disponibles</button><button class="tab" role="tab" data-v="mias" type="button">Mis respuestas</button><button class="tab" role="tab" data-v="perfil" type="button">Mi perfil</button></div><div id="cont" class="list"><p class="note">Cargando…</p></div>
   <p class="note" style="margin-top:14px">Esta página busca pedidos nuevos cada 30 segundos y te avisa con sonido mientras la tengas abierta.</p>`;
   app.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{vista=b.dataset.v;pend=true;pintar(true)}));
   cache=null;vistos=null;base=true;pend=true;nuevos.clear();
@@ -151,6 +152,39 @@ async function cargarAdj(root){
 function resumen(p){
   return `<h3>N.º ${esc(p.num)} · ${esc(p.servicio||p.rubro)}</h3><div class="meta">${esc(p.zona)} · ${esc(p.cuando||"")} · ${new Date(p.creado).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})}</div>
   <p>${esc(p.texto)}</p>${p.respuestas.length?`<ul>${p.respuestas.map(r=>`<li>${esc(r[0])} <b>${esc(r[1])}</b></li>`).join("")}</ul>`:""}${adj(p)}`;
+}
+/* ---------- Mi perfil ---------- */
+function formPerfil(cont,listo){
+  const P=perfil,act=new Set(P.rubros),pe=new Set(P.rubros_pend||[]);
+  cont.innerHTML=`<form class="card" id="pf" style="display:grid;gap:14px">
+    <h2>Mis datos</h2>
+    <div class="grid">
+      <label>Nombre y apellido<input value="${esc(P.nombre)}" disabled></label>
+      <label>Email<input value="${esc(P.email)}" disabled></label>
+      <label>WhatsApp<input name="telefono" inputmode="tel" autocomplete="tel" required maxlength="30" value="${esc(P.telefono||"")}"></label>
+      <label>Matrícula (si tu rubro la requiere)<input name="matricula" maxlength="60" value="${esc(P.matricula||"")}"></label>
+    </div>
+    <p class="note">Para cambiar tu nombre, tu email o tu DNI, escribinos: los validamos de nuevo.</p>
+    <h2>¿Qué trabajos hacés?</h2>
+    ${P.estado==="aprobado"?`<p class="note">Los trabajos que sumes quedan esperando la aprobación de Central de Servicios, para validar experiencia o matrícula. Los que saques dejan de llegarte enseguida.</p>`:""}
+    ${Object.values(CAT).map(g=>`<fieldset><legend>${esc(g.n)}</legend><div class="chk">${g.r.map(n=>`<label><input type="checkbox" name="rubro" value="${esc(n)}" data-g="${esc(g.n)}" ${act.has(n)||pe.has(n)?"checked":""}>${esc(n)}${pe.has(n)?' <span class="tag">Esperando aprobación</span>':""}</label>`).join("")}</div></fieldset>`).join("")}
+    <fieldset><legend>¿Dónde trabajás?</legend><div class="chk">${ZONAS.map(z=>`<label><input type="checkbox" name="zona" value="${z}" ${P.zonas.includes(z)?"checked":""}>${z}</label>`).join("")}</div></fieldset>
+    <details><summary style="cursor:pointer;font-weight:700;min-height:32px">Cambiar mi contraseña</summary><div class="grid" style="margin-top:10px">
+      <label>Contraseña actual<input name="clave_actual" type="password" autocomplete="current-password"></label>
+      <label>Contraseña nueva (mínimo 8 caracteres)<input name="clave_nueva" type="password" autocomplete="new-password" minlength="8"></label></div></details>
+    <div class="acts"><button class="btn" type="submit">Guardar cambios</button></div><p class="err" role="alert"></p><p class="ok" role="status"></p></form>`;
+  const f=cont.querySelector("#pf");
+  f.addEventListener("submit",async e=>{e.preventDefault();const er=f.querySelector(".err"),ok=f.querySelector(".ok"),b=f.querySelector("button[type=submit]");er.textContent=ok.textContent="";
+    const rub=[...f.querySelectorAll("input[name=rubro]:checked")].map(x=>[x.value,x.dataset.g]),zon=[...f.querySelectorAll("input[name=zona]:checked")].map(x=>x.value);
+    if(!rub.length){er.textContent="Elegí al menos un trabajo que hagas.";return}
+    if(!zon.length){er.textContent="Elegí al menos una zona.";return}
+    if(f.elements.clave_nueva.value&&!f.elements.clave_actual.value){er.textContent="Para cambiar la contraseña, escribí también la actual.";return}
+    b.disabled=true;
+    try{const d=await api("/api/pro/perfil",{method:"POST",body:JSON.stringify({telefono:f.elements.telefono.value,matricula:f.elements.matricula.value,rubros:rub,zonas:zon,clave_actual:f.elements.clave_actual.value||undefined,clave_nueva:f.elements.clave_nueva.value||undefined})});
+      perfil=d.perfil;const sub=app.querySelector("h1+.note");if(sub)sub.textContent=perfil.rubros.join(", ")+" · "+perfil.zonas.join(", ");
+      if(listo)return listo();
+      formPerfil(cont,null);cont.querySelector(".ok").textContent=d.pendientes.length?`Guardado. ${d.pendientes.join(", ")}: esperando aprobación de Central de Servicios.`:"Guardado.";cache=null;vigilar()}
+    catch(x){er.textContent=x.message;b.disabled=false}});
 }
 /* ---------- Avisos ---------- */
 let forzar=false,ctx=null,cache=null,pend=false,vistos=null,nuevos=new Set(),base=true;
@@ -200,7 +234,8 @@ function aviso(){return `Por seguridad, no compartas teléfonos, emails ni redes
 function burbuja(m,cli){return m.autor==="sis"?`<p class="sis">${esc(m.texto)}</p>`:`<p class="${m.autor==="pro"?"yo":"el"}"><small>${m.autor==="pro"?"Vos":"Cliente"}</small>${esc(m.texto)}</p>`}
 function pintar(fz){
   const c=document.getElementById("cont");if(!c||!cache)return;
-  app.querySelectorAll(".tab").forEach(b=>{b.setAttribute("aria-selected",b.dataset.v===vista);const n=b.dataset.v==="disponibles"?cache.ps.length:0;b.innerHTML=(b.dataset.v==="disponibles"?"Pedidos disponibles":"Mis respuestas")+(n?`<span class="cnt">${n}</span>`:"")});
+  app.querySelectorAll(".tab").forEach(b=>{b.setAttribute("aria-selected",b.dataset.v===vista);const n=b.dataset.v==="disponibles"?cache.ps.length:0;b.innerHTML=({disponibles:"Pedidos disponibles",mias:"Mis respuestas",perfil:"Mi perfil"}[b.dataset.v])+(n?`<span class="cnt">${n}</span>`:"")});
+  if(vista==="perfil"){if(fz||!c.querySelector("#pf"))formPerfil(c,null);pend=false;return}
   if(!pend)return;
   const act=document.activeElement;if(!fz&&act&&c.contains(act)&&act.matches("input")&&act.value)return;
   if(fz&&act&&act.blur)act.blur();

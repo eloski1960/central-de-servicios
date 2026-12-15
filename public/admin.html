@@ -84,17 +84,19 @@ function lista(){
   document.getElementById("re").addEventListener("click",cargar);
   app.querySelectorAll("form.side").forEach(f=>f.addEventListener("submit",guardar));
 }
-function tabs(){const np=pros.filter(x=>x.estado==="pendiente").length;return `<div class="bar"><button class="btn ${tab==="pedidos"?"":"alt"}" data-t="pedidos" type="button">Pedidos (${pedidos.length})</button><button class="btn ${tab==="pros"?"":"alt"}" data-t="pros" type="button">Profesionales${np?` · ${np} por aprobar`:""}</button></div>`}
+function tabs(){const np=pros.filter(x=>x.estado==="pendiente"||(x.rubros_pend||[]).length).length;return `<div class="bar"><button class="btn ${tab==="pedidos"?"":"alt"}" data-t="pedidos" type="button">Pedidos (${pedidos.length})</button><button class="btn ${tab==="pros"?"":"alt"}" data-t="pros" type="button">Profesionales${np?` · ${np} por aprobar`:""}</button></div>`}
 function bindTabs(){app.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.t;tab==="pedidos"?lista():listaPros()}))}
 const PEST={pendiente:"Por aprobar",aprobado:"Aprobado",rechazado:"Rechazado"};
 function listaPros(){
   app.innerHTML=tabs()+`<div class="bar"><button class="btn" id="re" type="button">Actualizar</button><span>${pros.length} profesionales</span></div><div class="list">${pros.length?pros.map(p=>`<article class="p"><div>
     <h2>${esc(p.nombre)} <span class="tag">${PEST[p.estado]||esc(p.estado)}</span></h2>
     <div class="meta">${esc(p.email)} · WhatsApp ${esc(p.telefono)} · DNI ${esc(p.dni)} · desde ${new Date(p.creado).toLocaleDateString("es-AR")}</div>
-    <p><b>Rubros:</b> ${esc(p.rubros.join(", "))}<br><b>Zonas:</b> ${esc(p.zonas.join(", "))}${p.matricula?`<br><b>Matrícula:</b> ${esc(p.matricula)}`:""}</p>
-    <p class="meta">${p.ofertas} respuesta(s) a pedidos</p></div>
+    <p><b>Rubros:</b> ${esc(p.rubros.join(", ")||"—")}${(p.rubros_pend||[]).length?`<br><b style="color:#B54A00">Quiere sumar:</b> ${esc(p.rubros_pend.join(", "))} <button class="btn" data-rub="${p.id}" data-a="aprobar" type="button" style="min-height:34px;padding:0 12px">Aprobar rubros</button> <button class="btn alt" data-rub="${p.id}" data-a="rechazar" type="button" style="min-height:34px;padding:0 12px">Rechazar</button>`:""}<br><b>Zonas:</b> ${esc(p.zonas.join(", "))}${p.matricula?`<br><b>Matrícula:</b> ${esc(p.matricula)}`:""}</p>
+    <p class="meta">${p.ofertas} respuesta(s) a pedidos${p.cambios?` · Actualizó sus datos el ${new Date(p.cambios).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})}`:""}</p></div>
     <div class="side"><button class="btn" data-pro="${p.id}" data-e="aprobado" type="button" ${p.estado==="aprobado"?"disabled":""}>Aprobar</button><button class="btn alt" data-pro="${p.id}" data-e="rechazado" type="button" ${p.estado==="rechazado"?"disabled":""}>Rechazar</button><span class="ok" role="status" data-s="${p.id}"></span></div></article>`).join(""):`<p>Todavía no se registró ningún profesional.</p>`}</div>`;
   bindTabs();document.getElementById("re").addEventListener("click",cargar);
+  app.querySelectorAll("[data-rub]").forEach(b=>b.addEventListener("click",async()=>{const st=app.querySelector(`[data-s="${b.dataset.rub}"]`);st.textContent="Guardando…";
+    try{const r=await api("/api/admin/profesionales/"+b.dataset.rub,{method:"PATCH",body:JSON.stringify({rubros:b.dataset.a})});pros=pros.map(x=>x.id===r.id?{...x,rubros:r.rubros,rubros_pend:r.rubros_pend}:x);listaPros()}catch(e){st.textContent=e.message}}));
   app.querySelectorAll("[data-pro]").forEach(b=>b.addEventListener("click",async()=>{const st=app.querySelector(`[data-s="${b.dataset.pro}"]`);st.textContent="Guardando…";
     try{const r=await api("/api/admin/profesionales/"+b.dataset.pro,{method:"PATCH",body:JSON.stringify({estado:b.dataset.e})});pros=pros.map(x=>x.id===r.id?{...x,estado:r.estado}:x);listaPros()}catch(e){st.textContent=e.message}}));
 }
