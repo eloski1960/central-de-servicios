@@ -105,7 +105,7 @@ export default async (req: Request, context: any) => {
     return json(ofs.map((o: any) => ({
       oferta_id: o.oferta_id, monto: o.monto, mensaje: o.mensaje,
       pedido: pedidoParaPro({ ...o, id: o.pid }),
-      resultado: o.pro_id === pro.id ? "elegido" : o.pro_id ? "otro" : "pendiente",
+      resultado: o.pro_id === pro.id ? "elegido" : o.pro_id ? "otro" : o.estado === "cancelado" ? "cancelado" : "pendiente",
       mensajes: msgs.filter((m: any) => m.oferta_id === o.oferta_id).map((m: any) => ({ autor: m.autor, texto: m.texto, creado: m.creado })),
     })));
   }
@@ -150,8 +150,10 @@ export default async (req: Request, context: any) => {
     const t = texto(b?.texto, 600);
     if (!t) return json({ error: "Escribí un mensaje" }, 400);
     if (PRIV.test(t)) return json({ error: AVISO_PRIV }, 422);
-    const [o] = await db.sql`SELECT id FROM ofertas WHERE id = ${Number(b?.oferta_id) || 0} AND pro_id = ${pro.id}`;
-    if (!o) return json({ error: "Conversación no encontrada" }, 404);
+    const [o] = await db.sql`SELECT o.id FROM ofertas o JOIN pedidos x ON x.id = o.pedido_id
+      WHERE o.id = ${Number(b?.oferta_id) || 0} AND o.pro_id = ${pro.id} AND x.estado <> 'cancelado'
+        AND (x.pro_id IS NULL OR x.pro_id = ${pro.id})`;
+    if (!o) return json({ error: "Esta conversación ya está cerrada" }, 404);
     await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${o.id}, 'pro', ${t})`;
     return json({ ok: true }, 201);
   }

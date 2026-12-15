@@ -107,7 +107,7 @@ function card(p){
   <p>${esc(p.texto)}</p>
   ${p.respuestas.length?`<ul>${p.respuestas.map(r=>`<li>${esc(r[0])} <b>${esc(r[1])}</b></li>`).join("")}</ul>`:""}
   <div class="price">${money(p.precio_final??p.precio)}${p.visita?' <span class="tag">Visita</span>':""}</div>
-  <p class="meta">${p.n_ofertas?`${p.n_ofertas} respuesta(s) de profesionales`:"Sin respuestas de profesionales todavía"}${p.pro_nombre?` · Elegido: <b>${esc(p.pro_nombre)}</b>`:""}</p>
+  <p class="meta">${p.n_ofertas?`${p.n_ofertas} respuesta(s) de profesionales`:"Sin respuestas de profesionales todavía"}${!p.n_pros&&!["terminado","cancelado"].includes(p.estado)?` · <b style="color:#b42318">No hay profesionales aprobados de ${esc(p.rubro||"este rubro")} en ${esc(p.zona||"esta zona")}</b>`:""}${p.pro_nombre?` · Elegido: <b>${esc(p.pro_nombre)}</b>`:""}</p>
   ${p.adjuntos.length?`<div class="adj">${p.adjuntos.map((a,i)=>`<a href="/api/adjuntos/${esc(p.token)}/${esc(a.fid)}" target="_blank" rel="noopener" aria-label="Abrir adjunto ${i+1}">${a.type.startsWith("video/")?`<video src="/api/adjuntos/${esc(p.token)}/${esc(a.fid)}" muted preload="metadata"></video>`:`<img src="/api/adjuntos/${esc(p.token)}/${esc(a.fid)}" alt="">`}</a>`).join("")}</div>`:""}
   <p class="meta"><a href="${esc(seg)}" target="_blank" rel="noopener">Ver como lo ve el cliente</a></p>
   </div>

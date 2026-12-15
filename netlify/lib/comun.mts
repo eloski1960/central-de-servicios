@@ -63,3 +63,12 @@ export async function streamAdjunto(store: any, req: Request, clave: string, a: 
   if (status === 206) h["content-range"] = `bytes ${start}-${end}/${a.size}`;
   return new Response(stream, { status, headers: h });
 }
+
+// Cantidad de profesionales aprobados que reciben pedidos de ese rubro (o "Otro" de ese grupo) en esa zona.
+export async function cobertura(db: any, rubro: string | null, grupo: string | null, zona: string | null): Promise<number> {
+  const r = await db.sql`
+    SELECT COUNT(*) AS n FROM profesionales p
+    WHERE p.estado = 'aprobado' AND p.zonas ? ${zona ?? ""}
+      AND (p.rubros ? ${rubro ?? ""} OR (${rubro ?? ""} LIKE 'Otro%' AND p.grupos ? ${grupo ?? ""}))`;
+  return Number(r[0]?.n ?? 0);
+}

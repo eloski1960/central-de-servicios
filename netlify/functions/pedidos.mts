@@ -1,5 +1,5 @@
 import { getDatabase } from "@netlify/database";
-import { json, texto, numero, tokenValido, publico, PRIV, AVISO_PRIV, nombrePila } from "../lib/comun.mts";
+import { json, texto, numero, tokenValido, publico, PRIV, AVISO_PRIV, nombrePila, cobertura } from "../lib/comun.mts";
 
 const db = getDatabase();
 
@@ -32,13 +32,19 @@ export default async (req: Request, context: any) => {
 
     if (req.method === "GET" && !accion) {
       const ofertas = await ofertasDe(p.id);
-      return json({ ...publico(p), ofertas: ofertas.map(({ pro_id, ...o }) => ({ ...o, elegida: pro_id === p.pro_id })), elegido: p.pro_id !== null, precio_final: p.precio_final });
+      return json({ ...publico(p), ofertas: ofertas.map(({ pro_id, ...o }) => ({ ...o, elegida: pro_id === p.pro_id })), elegido: p.pro_id !== null, precio_final: p.precio_final, cobertura: await cobertura(db, p.rubro, p.grupo, p.zona) });
+    }
+    if (req.method === "POST" && accion === "cancelar") {
+      const r = await db.sql`UPDATE pedidos SET estado = 'cancelado', actualizado = NOW() WHERE id = ${p.id} AND pro_id IS NULL AND estado IN ('recibido', 'buscando') RETURNING id`;
+      if (!r.length) return json({ error: p.estado === "cancelado" ? "El pedido ya estaba cancelado" : "Ya elegiste un profesional: para cancelar, comunicate con Central de Servicios" }, 409);
+      return json({ ok: true });
     }
     if (req.method === "POST" && accion === "mensajes") {
       let b: any; try { b = await req.json(); } catch { return json({ error: "Mensaje inválido" }, 400); }
       const t = texto(b?.texto, 600);
       if (!t) return json({ error: "Escribí un mensaje" }, 400);
       if (PRIV.test(t)) return json({ error: AVISO_PRIV }, 422);
+      if (p.estado === "cancelado") return json({ error: "El pedido está cancelado" }, 409);
       const [o] = await db.sql`SELECT id FROM ofertas WHERE id = ${Number(b?.oferta_id) || 0} AND pedido_id = ${p.id}`;
       if (!o) return json({ error: "Profesional no encontrado" }, 404);
       await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${o.id}, 'cli', ${t})`;
@@ -57,6 +63,11 @@ export default async (req: Request, context: any) => {
     return json({ error: "Método no permitido" }, 405);
   }
 
+  if (req.method === "GET") {
+    const u = new URL(req.url).searchParams;
+    const n = await cobertura(db, texto(u.get("rubro"), 80), texto(u.get("grupo"), 80), texto(u.get("zona"), 40));
+    return json({ hay: n > 0 });
+  }
   if (req.method === "POST") {
     let b: any;
     try { b = await req.json(); } catch { return json({ error: "Pedido inválido" }, 400); }
@@ -71,7 +82,7 @@ export default async (req: Request, context: any) => {
       VALUES (${tk}, ${t}, ${texto(b.grupo, 80)}, ${texto(b.servicio, 120)}, ${texto(b.rubro, 80)}, ${JSON.stringify(respuestas)}::jsonb,
               ${texto(b.cuando, 40)}, ${texto(b.zona, 40)}, ${numero(b.horas)}, ${numero(b.precio)}, ${b.visita === true})
       RETURNING *`;
-    return json({ token: tk, ...publico(p) }, 201);
+    return json({ token: tk, ...publico(p), cobertura: await cobertura(db, p.rubro, p.grupo, p.zona) }, 201);
   }
   return json({ error: "Método no permitido" }, 405);
 };

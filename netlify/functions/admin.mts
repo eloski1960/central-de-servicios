@@ -40,10 +40,12 @@ export default async (req: Request, context: any) => {
   const id = Number(context.params?.num) - 1000;
   if (req.method === "GET" && !context.params?.num) {
     const rows = await db.sql`
-      SELECT x.*, (SELECT COUNT(*) FROM ofertas o WHERE o.pedido_id = x.id) AS n_ofertas, pr.nombre AS pro_nombre
+      SELECT x.*, (SELECT COUNT(*) FROM ofertas o WHERE o.pedido_id = x.id) AS n_ofertas, pr.nombre AS pro_nombre,
+        (SELECT COUNT(*) FROM profesionales q WHERE q.estado = 'aprobado' AND q.zonas ? COALESCE(x.zona, '')
+           AND (q.rubros ? COALESCE(x.rubro, '') OR (COALESCE(x.rubro, '') LIKE 'Otro%' AND q.grupos ? COALESCE(x.grupo, '')))) AS n_pros
       FROM pedidos x LEFT JOIN profesionales pr ON pr.id = x.pro_id
       ORDER BY x.creado DESC LIMIT 300`;
-    return json(rows.map((p: any) => ({ ...publico(p), token: p.token, rubro: p.rubro, n_ofertas: Number(p.n_ofertas), pro_nombre: p.pro_nombre, precio_final: p.precio_final })));
+    return json(rows.map((p: any) => ({ ...publico(p), token: p.token, rubro: p.rubro, n_ofertas: Number(p.n_ofertas), n_pros: Number(p.n_pros), pro_nombre: p.pro_nombre, precio_final: p.precio_final })));
   }
   if (context.params?.tipo !== "pedidos") return json({ error: "No encontrado" }, 404);
   if (req.method === "PATCH" && Number.isInteger(id) && id > 0) {
