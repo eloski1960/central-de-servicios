@@ -1,5 +1,5 @@
 import { getDatabase } from "@netlify/database";
-import { json, texto, numero, tokenValido, publico, PRIV, AVISO_PRIV, nombreCorto, cobertura, resumenPros } from "../lib/comun.mts";
+import { json, texto, numero, tokenValido, publico, PRIV, AVISO_PRIV, nombreCorto, cobertura, resumenPros, datosEstimacion, claveEstimacion } from "../lib/comun.mts";
 
 const db = getDatabase();
 
@@ -93,10 +93,18 @@ export default async (req: Request, context: any) => {
       ? b.respuestas.slice(0, 12).map((r: any) => [texto(r?.[0], 200) ?? "", texto(r?.[1], 200) ?? ""])
       : [];
     const tk = crypto.randomUUID().replace(/-/g, "");
+    let estimacion: any = null;
+    if (numero(b.precio) === null) {
+      const de = datosEstimacion({ ...b, servicio: b.rubro });
+      if (de.texto && de.servicio && de.zona) {
+        const [e] = await db.sql`SELECT datos FROM estimaciones WHERE clave = ${await claveEstimacion(de)} AND datos IS NOT NULL`;
+        estimacion = e?.datos ?? null;
+      }
+    }
     const [p] = await db.sql`
-      INSERT INTO pedidos (token, texto, grupo, servicio, rubro, respuestas, cuando, zona, horas, precio, visita)
+      INSERT INTO pedidos (token, texto, grupo, servicio, rubro, respuestas, cuando, zona, horas, precio, visita, estimacion)
       VALUES (${tk}, ${t}, ${texto(b.grupo, 80)}, ${texto(b.servicio, 120)}, ${texto(b.rubro, 80)}, ${JSON.stringify(respuestas)}::jsonb,
-              ${texto(b.cuando, 40)}, ${texto(b.zona, 40)}, ${numero(b.horas)}, ${numero(b.precio)}, ${b.visita === true})
+              ${texto(b.cuando, 40)}, ${texto(b.zona, 40)}, ${numero(b.horas)}, ${numero(b.precio)}, ${b.visita === true}, ${estimacion ? JSON.stringify(estimacion) : null}::jsonb)
       RETURNING *`;
     return json({ token: tk, ...publico(p), cobertura: await cobertura(db, p.rubro, p.grupo, p.zona) }, 201);
   }

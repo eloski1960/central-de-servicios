@@ -13,6 +13,7 @@ export function publico(p: any) {
     num: numDe(p.id), texto: p.texto, grupo: p.grupo, servicio: p.servicio, respuestas: p.respuestas,
     cuando: p.cuando, zona: p.zona, horas: p.horas === null ? null : Number(p.horas), precio: p.precio,
     visita: p.visita, estado: p.estado, nota: p.nota, adjuntos: p.adjuntos, creado: p.creado, actualizado: p.actualizado,
+    estimacion: p.estimacion ?? null,
   };
 }
 
@@ -105,3 +106,26 @@ export async function resumenPros(db: any, ids: number[]) {
   for (const f of fs) out[f.pro_id].foto = f.fid;
   return out;
 }
+
+// Valida un rango orientativo de precio (de /api/estimar) antes de guardarlo o mostrarlo.
+export function estimacionValida(e: any) {
+  if (!e || typeof e !== "object") return null;
+  const min = Math.round(Number(e.min)), max = Math.round(Number(e.max));
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min < 1000 || max < min || max > 50000000 || max > min * 6) return null;
+  const fuentes = (Array.isArray(e.fuentes) ? e.fuentes : []).slice(0, 3)
+    .map((f: any) => ({ titulo: texto(f?.titulo, 120), url: texto(f?.url, 400) }))
+    .filter((f: any) => /^https:\/\/[^\s"<>]+$/.test(f.url));
+  return { min, max, nota: texto(e.nota, 240), incluye: texto(e.incluye, 160), confianza: ["alta", "media", "baja"].includes(e.confianza) ? e.confianza : "media", fuentes };
+}
+
+// Clave de caché de una estimación: el mismo pedido (texto, servicio, zona y respuestas) reutiliza la búsqueda.
+export function datosEstimacion(b: any) {
+  return {
+    texto: texto(b?.texto, 600) ?? "", servicio: texto(b?.servicio, 80) ?? "", grupo: texto(b?.grupo, 60) ?? "",
+    zona: ZONAS.includes(b?.zona) ? b.zona : "", cuando: texto(b?.cuando, 40) ?? "",
+    respuestas: (Array.isArray(b?.respuestas) ? b.respuestas : []).slice(0, 8)
+      .map((x: any) => [texto(x?.[0], 120) ?? "", texto(x?.[1], 120) ?? ""]).filter((x: string[]) => x[0] && x[1]),
+  };
+}
+export const claveEstimacion = (d: ReturnType<typeof datosEstimacion>) =>
+  sha256(JSON.stringify([d.texto.toLowerCase().replace(/\s+/g, " "), d.servicio, d.zona, d.respuestas]));

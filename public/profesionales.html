@@ -286,7 +286,7 @@ function pintar(fz){
     nuevos.clear();document.title="Profesionales · Central de Servicios";
     const ps=cache.ps;
     c.innerHTML=ps.length?ps.map(p=>`<article class="card ped">${resumen(p)}
-      <div class="price">${p.precio==null?"Sin precio de referencia":"Valor de referencia: "+money(p.precio)+(p.visita?" · visita de diagnóstico":"")}</div>
+      <div class="price">${p.precio==null?(p.estimacion?`Sin precio fijo · referencia orientativa de la web: ${money(p.estimacion.min)} a ${money(p.estimacion.max)}`:"Sin precio de referencia"):"Valor de referencia: "+money(p.precio)+(p.visita?" · visita de diagnóstico":"")}</div>
       <form class="resp" data-id="${p.id}" data-ref="${p.precio==null?"":p.precio}">
         <label>${p.precio==null?"Tu presupuesto de mano de obra (en pesos)":"¿Otro valor? Escribilo acá (opcional)"}<input data-k="m${p.id}" name="monto" inputmode="numeric" placeholder="Ej.: 45000" value="${esc(borr["m"+p.id]||"")}"></label>
         <label>Mensaje o consulta para el cliente<input data-k="t${p.id}" name="mensaje" maxlength="600" placeholder="Ej.: ¿La persiana es de madera o de aluminio?" value="${esc(borr["t"+p.id]||"")}"></label>

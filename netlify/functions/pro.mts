@@ -28,6 +28,7 @@ const pedidoParaPro = (x: any) => ({
   id: x.id, num: numDe(x.id), texto: x.texto, grupo: x.grupo, servicio: x.servicio, rubro: x.rubro,
   respuestas: x.respuestas, cuando: x.cuando, zona: x.zona, precio: x.precio, visita: x.visita,
   adjuntos: (x.adjuntos ?? []).map((a: any) => ({ fid: a.fid, type: a.type })), creado: x.creado, estado: x.estado,
+  estimacion: x.estimacion ? { min: x.estimacion.min, max: x.estimacion.max } : null,
 });
 
 export default async (req: Request, context: any) => {

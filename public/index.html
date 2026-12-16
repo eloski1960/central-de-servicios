@@ -70,6 +70,7 @@ nav .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Open Sans",sans-serif;cursor:pointer}
 .chip:hover{border-color:var(--blue)}.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.est small{color:var(--soft)}.est .fu a{color:inherit}.spin{display:inline-block;width:14px;height:14px;border:3px solid #FF7A00;border-right-color:transparent;border-radius:50%;animation:gira .8s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes gira{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
 .aviso-cob{background:#fff4e5;color:#5a2b00;border-left:4px solid #FF7A00;border-radius:12px;padding:12px 14px;font-size:15px}.aviso-cob b{display:block;margin-bottom:4px}
 .acc{display:flex;flex-wrap:wrap;gap:8px}.acc .btn{min-height:40px;font-size:15px}
 .alert{background:#fde8e6;color:#7a1206;border-radius:12px;padding:14px;font-weight:600}
@@ -373,8 +374,9 @@ function ticket(){
   rows.push(["Estado",st.fin?"Pagado · datos compartidos":st.paid?"Pagado · falta tu dirección":st.sel!=null?"Profesional elegido":st.pub?"Enviado a profesionales":st.done?"Listo para enviar":""]);
   $("tdl").innerHTML=rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
   const p=st.done&&r?(st.sel!=null&&st.pros?st.pros[st.sel].q:price()):undefined;
-  $("tprice").textContent=st.done&&r?(p==null?"A cotizar":money(p)):"$ —";
-  $("psmall").textContent=st.done&&r&&st.sel!=null?"Valor acordado con el profesional. Materiales aparte.":st.done&&r&&p==null?"Los profesionales cercanos te envían su presupuesto por el chat.":st.vis?"Valor de la visita: el profesional te pasa el presupuesto final.":"Valor estimado de mano de obra. Materiales aparte.";
+  const E=p==null&&st.est&&typeof st.est==="object"?st.est:null;
+  $("tprice").textContent=st.done&&r?(p==null?(E?`${money(E.min)} a ${money(E.max)}`:"A cotizar"):money(p)):"$ —";
+  $("psmall").textContent=st.done&&r&&st.sel!=null?"Valor acordado con el profesional. Materiales aparte.":st.done&&r&&p==null?(E?"Rango orientativo según precios publicados en la web. Los profesionales te pasan su presupuesto por el chat.":"Los profesionales cercanos te envían su presupuesto por el chat."):st.vis?"Valor de la visita: el profesional te pasa el presupuesto final.":"Valor estimado de mano de obra. Materiales aparte.";
   $("ticket").classList.toggle("done",!!st.done);
   const ts=$("tsend");ts.innerHTML="";
   if(st.done&&r&&!st.pub&&!r.stop){const b=document.createElement("button");b.type="button";b.className="btn tbtn";b.textContent=price()==null?"Pedir presupuestos":"Enviar pedido";b.addEventListener("click",()=>{const mb=[...$("msgs").querySelectorAll("button.btn")].find(x=>/^(Enviar pedido|Enviar igual|Pedir presupuestos|Reintentar)/.test(x.textContent));if(mb){mb.scrollIntoView({block:"center",behavior:"smooth"});mb.click()}});ts.append(b)}
@@ -430,6 +432,12 @@ function render(){
   if(r.s==="pers")msg+=" La plataforma no da indicaciones de salud: solo arma el pedido.";
   if(!files.length)msg+=" Si podés, sumá fotos o videos arriba: ayudan al profesional.";
   m.append(box("q",`<p>${esc(msg)}</p><p class="note" style="font-weight:400">No te pedimos datos personales: los profesionales ven tu pedido, el barrio y los adjuntos. Tu nombre, teléfono y dirección se comparten recién cuando confirmás y pagás.</p>`));
+  if(!st.pub&&p==null&&!r.stop){
+    const ek=JSON.stringify([st.txt,r.n,st.zo,st.a]);
+    if(st.estK!==ek){st.estK=ek;st.est="busy";estimar(ek)}
+    if(st.est==="busy")m.append(box("q est",`<p><span class="spin" aria-hidden="true"></span> Buscando en la web cuánto se cobra hoy este trabajo en ${esc(st.zo)}… <small>(puede tardar hasta medio minuto; si querés, podés enviar el pedido igual)</small></p>`));
+    else if(st.est&&typeof st.est==="object"){const E=st.est;m.append(box("q est",`<p><b>Precio orientativo: ${money(E.min)} a ${money(E.max)}</b>${E.incluye?` <small>(${esc(E.incluye)})</small>`:""}</p>${E.nota?`<p>${esc(E.nota)}</p>`:""}<p><small>Lo calculamos con precios publicados en la web${E.confianza==="baja"?" (hay pocos datos, tomalo con cuidado)":""}. No es un precio cerrado: los profesionales te pasan su presupuesto.</small></p>${E.fuentes&&E.fuentes.length?`<p class="fu"><small>Fuentes: ${E.fuentes.map((f,i)=>`<a href="${esc(f.url)}" target="_blank" rel="noopener nofollow">${esc(f.titulo||"Fuente "+(i+1))}</a>`).join(" · ")}</small></p>`:""}`))}
+  }
   if(!st.pub){
     const ck=r.n+"|"+st.zo;
     if(COB[ck]===false)m.append(box("aviso-cob",`<b>Todavía no tenemos profesionales de ${esc(r.n)} en ${esc(st.zo)}.</b> Estamos sumando profesionales todos los días. Si lo enviás igual, tu pedido queda guardado, se lo mostramos a los profesionales apenas se sumen y lo podés cancelar cuando quieras desde el seguimiento.`));
@@ -498,6 +506,14 @@ async function subir(token,it,onp){
     onp(i+1,parts);
   }
 }
+async function estimar(ek){
+  const r=st.r;let e=null;
+  try{const res=await fetch("/api/estimar",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({texto:st.txt,servicio:r.n,grupo:SECT[r.s].n,zona:st.zo,cuando:st.cu,
+      respuestas:(r.qs||[]).map((q,i)=>st.a[i]!=null?[q[0],q[1][st.a[i]]?q[1][st.a[i]][0]:"Otro / ninguno de estos"]:null).filter(Boolean)})});
+    if(res.ok){const j=JSON.parse((await res.text()).trim()||"{}");e=j.estimacion||null}}catch(_){}
+  if(st.estK!==ek)return;
+  st.est=e;if(!st.pub)render();
+}
 async function enviar(p,b){
   b.disabled=true;b.textContent="Enviando…";
   const r=st.r,body={texto:st.txt,grupo:SECT[r.s].n,servicio:(st.vis?"Visita de diagnóstico · ":"")+r.n,rubro:r.n,
@@ -547,8 +563,8 @@ async function seguir(token,aviso){
   const rows=[["Grupo",d.grupo],["Servicio",d.servicio],["Pedido",d.texto]].concat(d.respuestas.map(x=>[String(x[0]).replace(/^¿|\?$/g,""),x[1]]),[["Para cuándo",d.cuando],["Zona",d.zona],["Adjuntos",d.adjuntos.length?d.adjuntos.length+" archivo(s)":"Sin adjuntos"],["Estado",EST[d.estado]||d.estado]]);
   $("tdl").innerHTML=rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b??"")}</dd>`).join("");
   const pf=d.precio_final??d.precio;
-  $("tprice").textContent=pf==null?"A cotizar":money(pf);
-  $("psmall").textContent=d.precio_final!=null?"Valor acordado con el profesional. Materiales aparte.":d.precio==null?"Los profesionales cercanos te envían su presupuesto.":d.visita?"Valor de la visita: el profesional te pasa el presupuesto final.":"Valor estimado de mano de obra. Materiales aparte.";
+  $("tprice").textContent=pf==null?(d.estimacion?`${money(d.estimacion.min)} a ${money(d.estimacion.max)}`:"A cotizar"):money(pf);
+  $("psmall").textContent=d.precio_final!=null?"Valor acordado con el profesional. Materiales aparte.":d.precio==null?(d.estimacion?"Rango orientativo según precios publicados en la web. Los profesionales te envían su presupuesto.":"Los profesionales cercanos te envían su presupuesto."):d.visita?"Valor de la visita: el profesional te pasa el presupuesto final.":"Valor estimado de mano de obra. Materiales aparte.";
   $("ticket").classList.add("done");$("tsend").innerHTML="";
   const ks=Object.keys(EST).filter(k=>k!=="cancelado"),idx=ks.indexOf(d.estado);
   const link=location.href.split("#")[0]+"#pedido-"+token;
