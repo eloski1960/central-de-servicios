@@ -59,6 +59,8 @@ legend{font-weight:700;padding:0 6px}
 .tag{display:inline-block;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:700;background:#fff1e3;color:#8a3a00}
 .tag.v{background:#e4f5e9;color:#0f4a22}.tag.g{background:var(--tint);color:var(--soft)}
 .empty{padding:22px;text-align:center;color:var(--soft)}
+.fts{display:flex;flex-wrap:wrap;gap:10px}.fts figure{margin:0;width:120px;display:grid;gap:4px}.fts a{display:grid;place-items:center;width:120px;height:120px;border-radius:10px;overflow:hidden;background:var(--tint)}.fts img{width:100%;height:100%;object-fit:cover}
+.fts figcaption{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:13px}.lnk{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font:600 13px "Open Sans",sans-serif;min-height:32px}
 </style>
 </head>
 <body>
@@ -156,7 +158,19 @@ function resumen(p){
 /* ---------- Mi perfil ---------- */
 function formPerfil(cont,listo){
   const P=perfil,act=new Set(P.rubros),pe=new Set(P.rubros_pend||[]);
-  cont.innerHTML=`<form class="card" id="pf" style="display:grid;gap:14px">
+  cont.innerHTML=`<section class="card" id="mf" style="display:grid;gap:12px;margin-bottom:14px">
+    <h2>Mi ficha pública</h2>
+    <p class="note">Es lo que ven los clientes cuando les respondés: tu nombre de pila con la inicial del apellido, tu foto, tus trabajos, verificaciones y reseñas. Nunca tu teléfono ni tu email.</p>
+    ${P.estado==="aprobado"?`<p><a class="btn ghost" href="/profesional.html?c=${esc(P.codigo)}" target="_blank" rel="noopener">Ver mi ficha como la ve un cliente</a></p>`:""}
+    <div><h3 style="margin:0 0 6px">Foto de perfil</h3><div class="fts" id="ft-perfil"></div>
+      <label class="btn ghost" style="display:inline-flex;margin-top:8px">Subir foto de perfil<input type="file" accept="image/*" data-t="perfil" hidden></label></div>
+    <div><h3 style="margin:0 0 6px">Fotos de trabajos realizados <span class="note">(hasta 12)</span></h3><div class="fts" id="ft-trabajo"></div>
+      <label class="btn ghost" style="display:inline-flex;margin-top:8px">Subir fotos de trabajos<input type="file" accept="image/*" multiple data-t="trabajo" hidden></label></div>
+    <p class="note">Central de Servicios revisa cada foto antes de publicarla. No subas fotos con teléfonos, carteles, patentes ni direcciones.</p>
+    <p class="err" id="fterr" role="alert"></p><p class="ok" id="ftok" role="status"></p>
+    <div><h3 style="margin:0 0 6px">Verificaciones</h3><p class="note">${[["dni","DNI"],["matricula","Matrícula"],["antecedentes","Antecedentes"],["domicilio","Domicilio"]].map(([k,t])=>(P.verif||{})[k]?`✓ ${t}`:`– ${t}`).join(" · ")}<br>Para sumar verificaciones, mandale la documentación a Central de Servicios.</p></div>
+  </section>
+  <form class="card" id="pf" style="display:grid;gap:14px">
     <h2>Mis datos</h2>
     <div class="grid">
       <label>Nombre y apellido<input value="${esc(P.nombre)}" disabled></label>
@@ -165,6 +179,12 @@ function formPerfil(cont,listo){
       <label>Matrícula (si tu rubro la requiere)<input name="matricula" maxlength="60" value="${esc(P.matricula||"")}"></label>
     </div>
     <p class="note">Para cambiar tu nombre, tu email o tu DNI, escribinos: los validamos de nuevo.</p>
+    <label>Sobre mí <span class="note">(lo ven los clientes, hasta 600 caracteres)</span><textarea name="sobre" maxlength="600" rows="4" placeholder="Ej.: Hago mantenimiento integral del hogar hace 15 años. Trabajo prolijo y con presupuesto claro.">${esc(P.sobre||"")}</textarea></label>
+    <div class="grid">
+      <label>Garantía que das sobre tu trabajo<select name="garantia"><option value="">Sin garantía declarada</option>${["30 días","3 meses","6 meses","1 año","2 años"].map(g=>`<option ${P.garantia===g?"selected":""}>${g}</option>`).join("")}</select></label>
+      <label>Días y horario<input name="horario" maxlength="80" placeholder="Ej.: Lunes a sábado de 8 a 18 h" value="${esc(P.horario||"")}"></label>
+    </div>
+    <div class="chk"><label><input type="checkbox" name="urgencias" ${P.urgencias?"checked":""}>Acepto trabajos urgentes</label></div>
     <h2>¿Qué trabajos hacés?</h2>
     ${P.estado==="aprobado"?`<p class="note">Los trabajos que sumes quedan esperando la aprobación de Central de Servicios, para validar experiencia o matrícula. Los que saques dejan de llegarte enseguida.</p>`:""}
     ${Object.values(CAT).map(g=>`<fieldset><legend>${esc(g.n)}</legend><div class="chk">${g.r.map(n=>`<label><input type="checkbox" name="rubro" value="${esc(n)}" data-g="${esc(g.n)}" ${act.has(n)||pe.has(n)?"checked":""}>${esc(n)}${pe.has(n)?' <span class="tag">Esperando aprobación</span>':""}</label>`).join("")}</div></fieldset>`).join("")}
@@ -174,17 +194,38 @@ function formPerfil(cont,listo){
       <label>Contraseña nueva (mínimo 8 caracteres)<input name="clave_nueva" type="password" autocomplete="new-password" minlength="8"></label></div></details>
     <div class="acts"><button class="btn" type="submit">Guardar cambios</button></div><p class="err" role="alert"></p><p class="ok" role="status"></p></form>`;
   const f=cont.querySelector("#pf");
+  misFotos(cont);
+  cont.querySelectorAll("#mf input[type=file]").forEach(i=>i.addEventListener("change",async()=>{
+    const er=cont.querySelector("#fterr"),ok=cont.querySelector("#ftok");er.textContent=ok.textContent="";const fs=[...i.files];i.value="";let n=0;
+    for(const fl of fs){if(!fl.type.startsWith("image/")){er.textContent="Solo se pueden subir fotos.";continue}
+      ok.textContent=`Subiendo ${++n} de ${fs.length}…`;
+      try{const b=await achicar(fl);const r=await fetch("/api/pro/foto?tipo="+i.dataset.t,{method:"POST",headers:{authorization:"Bearer "+tok,"content-type":b.type},body:b});
+        if(!r.ok){const x=await r.json().catch(()=>({}));er.textContent=x.error||"No se pudo subir la foto.";break}}catch(_){er.textContent="No se pudo subir la foto. Probá de nuevo.";break}}
+    ok.textContent=er.textContent?"":"Listo. Las fotos se publican cuando Central de Servicios las revisa.";misFotos(cont)}));
   f.addEventListener("submit",async e=>{e.preventDefault();const er=f.querySelector(".err"),ok=f.querySelector(".ok"),b=f.querySelector("button[type=submit]");er.textContent=ok.textContent="";
     const rub=[...f.querySelectorAll("input[name=rubro]:checked")].map(x=>[x.value,x.dataset.g]),zon=[...f.querySelectorAll("input[name=zona]:checked")].map(x=>x.value);
     if(!rub.length){er.textContent="Elegí al menos un trabajo que hagas.";return}
     if(!zon.length){er.textContent="Elegí al menos una zona.";return}
+    for(const [k,n] of [["sobre","Sobre mí"],["horario","Días y horario"]])if(PRIV.test(f.elements[k].value)){er.textContent=`${n}: no pongas teléfonos, emails, redes ni links.`;return}
     if(f.elements.clave_nueva.value&&!f.elements.clave_actual.value){er.textContent="Para cambiar la contraseña, escribí también la actual.";return}
     b.disabled=true;
-    try{const d=await api("/api/pro/perfil",{method:"POST",body:JSON.stringify({telefono:f.elements.telefono.value,matricula:f.elements.matricula.value,rubros:rub,zonas:zon,clave_actual:f.elements.clave_actual.value||undefined,clave_nueva:f.elements.clave_nueva.value||undefined})});
+    try{const d=await api("/api/pro/perfil",{method:"POST",body:JSON.stringify({telefono:f.elements.telefono.value,matricula:f.elements.matricula.value,rubros:rub,zonas:zon,sobre:f.elements.sobre.value,garantia:f.elements.garantia.value,horario:f.elements.horario.value,urgencias:f.elements.urgencias.checked,clave_actual:f.elements.clave_actual.value||undefined,clave_nueva:f.elements.clave_nueva.value||undefined})});
       perfil=d.perfil;const sub=app.querySelector("h1+.note");if(sub)sub.textContent=perfil.rubros.join(", ")+" · "+perfil.zonas.join(", ");
       if(listo)return listo();
       formPerfil(cont,null);cont.querySelector(".ok").textContent=d.pendientes.length?`Guardado. ${d.pendientes.join(", ")}: esperando aprobación de Central de Servicios.`:"Guardado.";cache=null;vigilar()}
     catch(x){er.textContent=x.message;b.disabled=false}});
+}
+function achicar(fl){return new Promise((res,rej)=>{const u=URL.createObjectURL(fl),im=new Image();
+  im.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),"image/jpeg",.85)};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+async function misFotos(cont){
+  let fs=[];try{fs=await api("/api/pro/fotos")}catch(_){return}
+  const EF={pendiente:["","Esperando revisión"],aprobada:["v","Publicada"],rechazada:["g","Rechazada"]};
+  for(const t of ["perfil","trabajo"]){const el=cont.querySelector("#ft-"+t);if(!el)continue;const l=fs.filter(x=>x.tipo===t);
+    el.innerHTML=l.length?l.map(x=>`<figure><a href="#" data-src="/api/pro/miafoto/${x.id}/x" aria-label="Foto"><span class="note">…</span></a><figcaption><span class="tag ${EF[x.estado][0]}">${EF[x.estado][1]}</span><button type="button" class="lnk" data-del="${x.id}">Borrar</button></figcaption></figure>`).join(""):`<p class="note">${t==="perfil"?"Todavía no subiste tu foto. Una foto de frente, con buena luz, genera más confianza.":"Todavía no subiste fotos de tus trabajos."}</p>`;
+    el.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await api("/api/pro/borrar-foto",{method:"POST",body:JSON.stringify({id:+b.dataset.del})})}catch(_){}misFotos(cont)}));
+    cargarAdj(el)}
 }
 /* ---------- Avisos ---------- */
 let forzar=false,ctx=null,cache=null,pend=false,vistos=null,nuevos=new Set(),base=true;

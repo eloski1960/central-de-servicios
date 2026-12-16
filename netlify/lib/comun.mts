@@ -72,3 +72,36 @@ export async function cobertura(db: any, rubro: string | null, grupo: string | n
       AND (p.rubros ? ${rubro ?? ""} OR (${rubro ?? ""} LIKE 'Otro%' AND p.grupos ? ${grupo ?? ""}))`;
   return Number(r[0]?.n ?? 0);
 }
+
+// ---------- Ficha del profesional ----------
+export const nombreCorto = (n: string) => {
+  const p = (n || "").trim().split(/\s+/);
+  return p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}.` : p[0] || "Profesional";
+};
+export const GARANTIAS = ["30 días", "3 meses", "6 meses", "1 año", "2 años"];
+export const VERIFS = ["dni", "matricula", "antecedentes", "domicilio"];
+export const FOTO_MAX = 4 * 1024 * 1024;
+export const FOTOS_TRABAJO_MAX = 12;
+export const TIPOS_FOTO = ["image/jpeg", "image/png", "image/webp"];
+
+export async function servirFoto(store: any, clave: string, type: string, publica: boolean) {
+  const b = await store.get(clave, { type: "arrayBuffer" });
+  if (!b) return json({ error: "Foto no encontrada" }, 404);
+  return new Response(b, { headers: { "content-type": type, "cache-control": publica ? "public, max-age=86400" : "private, max-age=600" } });
+}
+
+// Puntaje promedio, cantidad de reseñas y foto de perfil aprobada de varios profesionales.
+export async function resumenPros(db: any, ids: number[]) {
+  const out: Record<number, { promedio: number | null; resenas: number; foto: string | null }> = {};
+  if (!ids.length) return out;
+  const lista = JSON.stringify(ids);
+  const rs = await db.sql`SELECT pro_id, AVG(estrellas)::float AS prom, COUNT(*) AS n FROM resenas
+    WHERE oculta = FALSE AND pro_id IN (SELECT jsonb_array_elements_text(${lista}::jsonb)::int) GROUP BY pro_id`;
+  const fs = await db.sql`SELECT DISTINCT ON (pro_id) pro_id, fid FROM fotos
+    WHERE tipo = 'perfil' AND estado = 'aprobada' AND pro_id IN (SELECT jsonb_array_elements_text(${lista}::jsonb)::int)
+    ORDER BY pro_id, id DESC`;
+  for (const id of ids) out[id] = { promedio: null, resenas: 0, foto: null };
+  for (const r of rs) out[r.pro_id] = { ...out[r.pro_id], promedio: Math.round(Number(r.prom) * 10) / 10, resenas: Number(r.n) };
+  for (const f of fs) out[f.pro_id].foto = f.fid;
+  return out;
+}

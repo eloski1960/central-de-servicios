@@ -33,6 +33,7 @@ input,select,textarea{min-height:40px;padding:6px 10px;border:2px solid var(--li
 .adj{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .adj a{display:block;width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
 .adj img,.adj video{width:100%;height:100%;object-fit:cover}
+.mod{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .side{display:grid;gap:8px;align-content:start}
 .msg{color:#b42318;font-weight:600}
 .ok{color:#0f6a2e;font-weight:600}
@@ -57,7 +58,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const money=n=>n==null?"A cotizar":"$"+Math.round(n).toLocaleString("es-AR");
 const app=document.getElementById("app");
 let key="";try{key=sessionStorage.getItem("cs-admin")||""}catch(_){}
-let pedidos=[],pros=[],filtro="",tab="pedidos";
+let pedidos=[],pros=[],fotos=[],resenas=[],filtro="",tab="pedidos";
 async function api(path,opt={}){
   const r=await fetch(path,{...opt,headers:{"x-admin-key":key,"content-type":"application/json",...(opt.headers||{})}});
   const d=await r.json().catch(()=>({}));
@@ -65,7 +66,7 @@ async function api(path,opt={}){
   return d;
 }
 async function cargar(){
-  try{[pedidos,pros]=await Promise.all([api("/api/admin/pedidos"),api("/api/admin/profesionales")]);document.getElementById("out").hidden=false;tab==="pedidos"?lista():listaPros()}
+  try{[pedidos,pros,fotos,resenas]=await Promise.all([api("/api/admin/pedidos"),api("/api/admin/profesionales"),api("/api/admin/fotos"),api("/api/admin/resenas")]);document.getElementById("out").hidden=false;mostrar()}
   catch(e){if(e.status===401||e.status===503){try{sessionStorage.removeItem("cs-admin")}catch(_){}key="";loginView(e.message)}else app.innerHTML=`<p class="msg">${esc(e.message)}</p>`}
 }
 function loginView(err){
@@ -84,17 +85,36 @@ function lista(){
   document.getElementById("re").addEventListener("click",cargar);
   app.querySelectorAll("form.side").forEach(f=>f.addEventListener("submit",guardar));
 }
-function tabs(){const np=pros.filter(x=>x.estado==="pendiente"||(x.rubros_pend||[]).length).length;return `<div class="bar"><button class="btn ${tab==="pedidos"?"":"alt"}" data-t="pedidos" type="button">Pedidos (${pedidos.length})</button><button class="btn ${tab==="pros"?"":"alt"}" data-t="pros" type="button">Profesionales${np?` · ${np} por aprobar`:""}</button></div>`}
-function bindTabs(){app.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.t;tab==="pedidos"?lista():listaPros()}))}
+function tabs(){const nf=fotos.filter(x=>x.estado==="pendiente").length,np=pros.filter(x=>x.estado==="pendiente"||(x.rubros_pend||[]).length).length;return `<div class="bar"><button class="btn ${tab==="pedidos"?"":"alt"}" data-t="pedidos" type="button">Pedidos (${pedidos.length})</button><button class="btn ${tab==="pros"?"":"alt"}" data-t="pros" type="button">Profesionales${np?` · ${np} por aprobar`:""}</button><button class="btn ${tab==="mod"?"":"alt"}" data-t="mod" type="button">Moderación${nf?` · ${nf} fotos por revisar`:""}</button></div>`}
+function mostrar(){tab==="pedidos"?lista():tab==="pros"?listaPros():listaMod()}
+function bindTabs(){app.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.t;mostrar()}))}
+function listaMod(){
+  const FE={pendiente:"Por revisar",aprobada:"Publicada",rechazada:"Rechazada"};
+  app.innerHTML=tabs()+`<div class="bar"><button class="btn" id="re" type="button">Actualizar</button><span>Fotos que suben los profesionales y reseñas de clientes</span></div>
+  <h2 style="font:800 18px Montserrat,sans-serif">Fotos</h2><div class="mod">${fotos.length?fotos.map(f=>`<figure class="p" style="display:block"><div class="adj"><a href="#" data-img="${f.id}" style="width:180px;height:180px"></a></div>
+    <figcaption><b>${esc(f.nombre)}</b> · ${f.tipo==="perfil"?"Foto de perfil":"Trabajo"} <span class="tag">${FE[f.estado]}</span>
+    <div class="bar" style="margin:8px 0 0"><button class="btn" data-f="${f.id}" data-e="aprobada" type="button" ${f.estado==="aprobada"?"disabled":""}>Publicar</button><button class="btn alt" data-f="${f.id}" data-e="rechazada" type="button" ${f.estado==="rechazada"?"disabled":""}>Rechazar</button></div></figcaption></figure>`).join(""):`<p>No hay fotos.</p>`}</div>
+  <h2 style="font:800 18px Montserrat,sans-serif;margin-top:20px">Reseñas</h2><div class="list">${resenas.length?resenas.map(r=>`<article class="p"><div><h2>${"★".repeat(r.estrellas)}${"☆".repeat(5-r.estrellas)} · ${esc(r.nombre)}</h2><div class="meta">Pedido N.º ${esc(r.num)} · ${new Date(r.creado).toLocaleDateString("es-AR")}${r.oculta?' · <b style="color:#b42318">Oculta</b>':""}</div><p>${esc(r.texto||"(sin comentario)")}</p></div>
+    <div class="side"><button class="btn alt" data-r="${r.id}" data-o="${r.oculta?"":"1"}" type="button">${r.oculta?"Volver a mostrar":"Ocultar"}</button></div></article>`).join(""):`<p>Todavía no hay reseñas.</p>`}</div>
+  <p class="meta" style="margin-top:12px">Ocultá una reseña solo si tiene datos personales, insultos o no corresponde al trabajo: las calificaciones honestas, aunque sean malas, ayudan a los clientes.</p>`;
+  bindTabs();document.getElementById("re").addEventListener("click",cargar);
+  app.querySelectorAll("[data-img]").forEach(async a=>{try{const r=await fetch("/api/admin/fotos/"+a.dataset.img,{headers:{"x-admin-key":key}});if(!r.ok)return;const u=URL.createObjectURL(await r.blob());a.innerHTML=`<img src="${u}" alt="">`;a.href=u;a.target="_blank";a.rel="noopener"}catch(_){}});
+  app.querySelectorAll("[data-f]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await api("/api/admin/fotos/"+b.dataset.f,{method:"PATCH",body:JSON.stringify({estado:b.dataset.e})});fotos=await api("/api/admin/fotos");listaMod()}catch(e){b.disabled=false;b.textContent=e.message}}));
+  app.querySelectorAll("[data-r]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await api("/api/admin/resenas/"+b.dataset.r,{method:"PATCH",body:JSON.stringify({oculta:!!b.dataset.o})});resenas=await api("/api/admin/resenas");listaMod()}catch(e){b.disabled=false}}));
+}
 const PEST={pendiente:"Por aprobar",aprobado:"Aprobado",rechazado:"Rechazado"};
 function listaPros(){
   app.innerHTML=tabs()+`<div class="bar"><button class="btn" id="re" type="button">Actualizar</button><span>${pros.length} profesionales</span></div><div class="list">${pros.length?pros.map(p=>`<article class="p"><div>
     <h2>${esc(p.nombre)} <span class="tag">${PEST[p.estado]||esc(p.estado)}</span></h2>
     <div class="meta">${esc(p.email)} · WhatsApp ${esc(p.telefono)} · DNI ${esc(p.dni)} · desde ${new Date(p.creado).toLocaleDateString("es-AR")}</div>
     <p><b>Rubros:</b> ${esc(p.rubros.join(", ")||"—")}${(p.rubros_pend||[]).length?`<br><b style="color:#B54A00">Quiere sumar:</b> ${esc(p.rubros_pend.join(", "))} <button class="btn" data-rub="${p.id}" data-a="aprobar" type="button" style="min-height:34px;padding:0 12px">Aprobar rubros</button> <button class="btn alt" data-rub="${p.id}" data-a="rechazar" type="button" style="min-height:34px;padding:0 12px">Rechazar</button>`:""}<br><b>Zonas:</b> ${esc(p.zonas.join(", "))}${p.matricula?`<br><b>Matrícula:</b> ${esc(p.matricula)}`:""}</p>
+    <form class="vf" data-v="${p.id}"><b>Verificado:</b> ${[["dni","DNI"],["matricula","Matrícula"],["antecedentes","Antecedentes"],["domicilio","Domicilio"]].map(([k,t])=>`<label style="display:inline-flex;gap:4px;align-items:center;margin-right:10px;min-height:32px"><input type="checkbox" name="${k}" ${(p.verif||{})[k]?"checked":""}>${t}</label>`).join("")}<button class="btn alt" type="submit" style="min-height:32px;padding:0 10px">Guardar</button>${p.estado==="aprobado"?` · <a href="/profesional.html?c=${esc(p.codigo)}" target="_blank" rel="noopener">Ver ficha</a>`:""}</form>
     <p class="meta">${p.ofertas} respuesta(s) a pedidos${p.cambios?` · Actualizó sus datos el ${new Date(p.cambios).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})}`:""}</p></div>
     <div class="side"><button class="btn" data-pro="${p.id}" data-e="aprobado" type="button" ${p.estado==="aprobado"?"disabled":""}>Aprobar</button><button class="btn alt" data-pro="${p.id}" data-e="rechazado" type="button" ${p.estado==="rechazado"?"disabled":""}>Rechazar</button><span class="ok" role="status" data-s="${p.id}"></span></div></article>`).join(""):`<p>Todavía no se registró ningún profesional.</p>`}</div>`;
   bindTabs();document.getElementById("re").addEventListener("click",cargar);
+  app.querySelectorAll("form.vf").forEach(f=>f.addEventListener("submit",async e=>{e.preventDefault();const id=f.dataset.v,st=app.querySelector(`[data-s="${id}"]`);st.textContent="Guardando…";
+    const v={};["dni","matricula","antecedentes","domicilio"].forEach(k=>v[k]=f.elements[k].checked);
+    try{const r=await api("/api/admin/profesionales/"+id,{method:"PATCH",body:JSON.stringify({verif:v})});pros=pros.map(x=>x.id===r.id?{...x,verif:r.verif}:x);st.textContent="Verificaciones guardadas"}catch(x){st.textContent=x.message}}));
   app.querySelectorAll("[data-rub]").forEach(b=>b.addEventListener("click",async()=>{const st=app.querySelector(`[data-s="${b.dataset.rub}"]`);st.textContent="Guardando…";
     try{const r=await api("/api/admin/profesionales/"+b.dataset.rub,{method:"PATCH",body:JSON.stringify({rubros:b.dataset.a})});pros=pros.map(x=>x.id===r.id?{...x,rubros:r.rubros,rubros_pend:r.rubros_pend}:x);listaPros()}catch(e){st.textContent=e.message}}));
   app.querySelectorAll("[data-pro]").forEach(b=>b.addEventListener("click",async()=>{const st=app.querySelector(`[data-s="${b.dataset.pro}"]`);st.textContent="Guardando…";

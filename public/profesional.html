@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ficha del profesional · Central de Servicios</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;1,700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F3F6FB,#0c1526);--card:light-dark(#fff,#13203a);--ink:light-dark(#0A1A45,#e8eefb);--soft:light-dark(#4A5677,#a9b6cf);--line:light-dark(#D9E0EC,#26365a);--tint:light-dark(#eef3fd,#101c33)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Open Sans",system-ui,sans-serif}
+header{background:#0A1A45;color:#fff;padding:12px max(4vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:3px solid #FF7A00}
+header a{color:#fff;text-decoration:none}header b{font:800 17px "Montserrat",sans-serif}header small{display:block;font:italic 700 12px "Montserrat",sans-serif;color:#FFA21F}
+header .sp{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+main{padding:22px max(4vw,16px) 48px;max-width:980px;margin:0 auto}
+h1{font:800 clamp(26px,4vw,34px)/1.1 "Montserrat",sans-serif;margin:0 0 8px}
+h2{font:800 20px/1.2 "Montserrat",sans-serif;margin:0 0 10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#FF7A00;color:#0A1A45;font:700 16px "Montserrat",sans-serif;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.6;cursor:default}
+.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}
+input,textarea,select{font:16px "Open Sans",sans-serif;color:inherit;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+:focus-visible{outline:3px solid #FF7A00;outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:620px){.grid{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+.tab{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--line);background:var(--card);font:700 15px "Open Sans",sans-serif;color:inherit;cursor:pointer}
+.tab[aria-selected=true]{background:#0A1A45;color:#fff;border-color:#0A1A45}
+fieldset{border:2px solid var(--line);border-radius:12px;padding:12px;margin:0}
+legend{font-weight:700;padding:0 6px}
+.chk{display:flex;flex-wrap:wrap;gap:8px}
+.chk label{display:inline-flex;align-items:center;gap:8px;font-weight:600;min-height:40px;padding:4px 12px;border:2px solid var(--line);border-radius:20px;cursor:pointer}
+.chk input{min-height:auto;width:18px;height:18px;accent-color:#0A1A45}
+.chk label:has(input:checked){border-color:#0A1A45;background:var(--tint)}
+.err{color:#b42318;font-weight:600}.err:empty{display:none}
+.ok{color:#0f6a2e;font-weight:600}
+.note{color:var(--soft);font-size:14px;margin:0}
+.list{display:grid;gap:14px}
+.tag{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:4px 12px;font-size:14px;font-weight:700}
+.tag.v{background:#e4f5e9;color:#0f4a22}.tag.o{background:#fff1e0;color:#8a3a00}.tag.g{background:var(--tint);color:var(--soft)}
+@media(prefers-color-scheme:dark){.tag.v{background:#143522;color:#a9e6bd}.tag.o{background:#3a2410;color:#ffc58a}}
+.top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:560px){.top{grid-template-columns:minmax(0,1fr)}}
+.av{width:112px;height:112px;border-radius:24px;object-fit:cover;background:#FF7A00;color:#0A1A45;display:grid;place-items:center;font:800 46px "Montserrat",sans-serif;border:4px solid var(--card);box-shadow:0 0 0 2px #FF7A00}
+.sub{color:var(--soft);font-weight:600;margin:0 0 6px}
+.est{color:#FF7A00;letter-spacing:2px;font-size:19px}.est .off{color:var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.sec{margin-top:16px}
+.sec h2{font:800 14px "Montserrat",sans-serif;letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:10px}
+.sec h2::after{content:"";flex:1;height:3px;border-radius:2px;background:linear-gradient(90deg,#FF7A00 0 40px,var(--line) 40px)}
+.ver{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.ver li{display:flex;gap:10px;align-items:center;font-weight:600}.ver li>span:last-child{margin-left:auto;font-size:14px;white-space:nowrap}
+.ver .si{color:light-dark(#0f6a2e,#86dca2)}.ver .no{color:var(--soft);font-weight:400}
+.ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:15px}
+.ic.si{background:light-dark(#e4f5e9,#143522);color:light-dark(#0f6a2e,#86dca2)}.ic.no{background:var(--tint);color:var(--soft)}
+.big{font:800 34px/1 "Montserrat",sans-serif;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{border:2px solid var(--line);border-radius:20px;padding:5px 14px;font-weight:600;font-size:15px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.gal button{padding:0;border:0;border-radius:10px;overflow:hidden;aspect-ratio:1;cursor:zoom-in;background:var(--tint)}
+.gal img{width:100%;height:100%;object-fit:cover;display:block}
+dialog{border:0;border-radius:14px;padding:0;max-width:min(94vw,1000px);background:#000}dialog img{max-width:100%;max-height:86vh;display:block}
+dialog::backdrop{background:rgba(5,10,25,.85)}
+dialog form{position:absolute;top:8px;right:8px}dialog form button{min-height:44px;min-width:44px;border-radius:22px;border:0;background:#fff;color:#0A1A45;font:800 20px sans-serif;cursor:pointer}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:560px){.res{grid-template-columns:minmax(0,1fr)}}
+.prom{font:800 58px/1 "Montserrat",sans-serif;margin:0}
+.bars{display:grid;gap:6px}.bars div{display:grid;grid-template-columns:28px minmax(0,1fr) 28px;gap:8px;align-items:center;font-size:14px;color:var(--soft)}
+.bars i{height:8px;border-radius:4px;background:var(--tint);overflow:hidden;display:block}.bars i b{display:block;height:100%;background:#FF7A00}
+.rv{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.rv p{margin:6px 0 0}
+.rv .m{font-size:13px;color:var(--soft);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.bar{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px max(4vw,16px);display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.bar .btn{flex:1 1 260px;max-width:480px}
+.nota{color:var(--soft);font-size:14px;margin:10px 0 0}
+</style>
+</head>
+<body>
+<header><a href="/"><b>CENTRAL DE SERVICIOS</b><small>Todo en un solo lugar</small></a></header>
+<main id="app"><p class="note">Cargando…</p></main>
+<div class="bar" id="bar" hidden></div>
+<dialog id="dlg" aria-label="Foto de un trabajo"><form method="dialog"><button aria-label="Cerrar">×</button></form><img id="dimg" alt=""></dialog>
+<script>
+{
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const q=new URLSearchParams(location.search),cod=(q.get("c")||"").toLowerCase(),ped=(q.get("p")||"").toLowerCase();
+const app=document.getElementById("app"),bar=document.getElementById("bar");
+const estrellas=(n,cls="")=>`<span class="est ${cls}" aria-label="${n} de 5 estrellas">${[1,2,3,4,5].map(i=>i<=Math.round(n)?"★":'<span class="off">★</span>').join("")}</span>`;
+const mes=d=>new Date(d).toLocaleDateString("es-AR",{month:"long",year:"numeric"});
+const VER=[["dni","Identidad (DNI)"],["matricula","Matrícula profesional"],["antecedentes","Certificado de antecedentes"],["domicilio","Comprobante de domicilio"]];
+const volver=/^[a-f0-9]{32}$/.test(ped)?"/#pedido-"+ped:null;
+bar.innerHTML=volver?`<a class="btn" href="${volver}">Volver a mi pedido</a>`:`<a class="btn" href="/">Contá tu problema</a>`;bar.hidden=false;
+async function cargar(){
+  if(!/^[a-f0-9]{12}$/.test(cod)){app.innerHTML=`<div class="card"><h1>Ficha no encontrada</h1><p>Revisá el link.</p></div>`;return}
+  let d;try{const r=await fetch("/api/ficha/"+cod);if(!r.ok)throw 0;d=await r.json()}catch(_){app.innerHTML=`<div class="card"><h1>Ficha no disponible</h1><p>Este profesional no está activo en este momento.</p></div>`;return}
+  document.title=`${d.nombre} · Central de Servicios`;
+  const foto=f=>`/api/ficha/${cod}/${f}`,nv=VER.filter(([k])=>d.verif[k]).length,tot=d.n_resenas;
+  app.innerHTML=`
+  ${volver?`<p style="margin:0 0 12px"><a href="${volver}" style="color:inherit;font-weight:700">← Volver a mi pedido</a></p>`:""}
+  <section class="card top">
+    ${d.foto?`<img class="av" src="${foto(d.foto)}" alt="Foto de ${esc(d.nombre)}">`:`<div class="av" aria-hidden="true">${esc(d.nombre[0])}</div>`}
+    <div><h1>${esc(d.nombre)}</h1><p class="sub">${esc(d.rubros.join(" · "))}</p>
+      <div class="row">${tot?`${estrellas(d.promedio)} <b>${d.promedio.toLocaleString("es-AR",{minimumFractionDigits:1})}</b> <span class="note">(${tot} ${tot===1?"reseña":"reseñas"})</span>`:`<span class="note">Todavía sin reseñas</span>`}
+        ${d.verif.dni?`<span class="tag v">✓ Identidad verificada</span>`:""}</div>
+      <div class="row">${d.horario?`<span class="tag v">● ${esc(d.horario)}</span>`:""}${d.urgencias?`<span class="tag o">⚡ Acepta urgencias</span>`:""}
+        <span class="tag g">${d.trabajos?`${d.trabajos} ${d.trabajos===1?"trabajo terminado":"trabajos terminados"} en Central`:"Nuevo en la plataforma"}</span><span class="tag g">En Central desde ${mes(d.desde)}</span></div>
+    </div>
+  </section>
+  ${d.sobre?`<section class="card sec"><h2>Sobre ${esc(d.nombre.split(" ")[0])}</h2><p style="margin:0;white-space:pre-line">${esc(d.sobre)}</p></section>`:""}
+  <section class="card sec"><h2>Verificaciones <span class="tag v" style="letter-spacing:0">${nv}/4</span></h2>
+    <ul class="ver">${VER.map(([k,t])=>`<li class="${d.verif[k]?"":"no"}"><span class="ic ${d.verif[k]?"si":"no"}" aria-hidden="true">${d.verif[k]?"✓":"–"}</span>${t}<span class="${d.verif[k]?"si":"no"}">${d.verif[k]?"Verificado":"No presentado"}</span></li>`).join("")}</ul>
+    <p class="nota">Central de Servicios revisa la documentación de cada profesional antes de marcarla como verificada.</p></section>
+  ${d.garantia?`<section class="card sec"><h2>Garantía del trabajo</h2><p class="big">${esc(d.garantia)} <span style="color:#FF7A00">✓</span></p><p style="margin:6px 0 0">desde que termina el trabajo</p>
+    <p class="nota">La declara ${esc(d.nombre.split(" ")[0])}: es un compromiso del profesional. Además, siempre rige la garantía que fija la Ley de Defensa del Consumidor.</p></section>`:""}
+  <section class="card sec"><h2>Servicios</h2><div class="chips">${d.rubros.map(r=>`<span>✓ ${esc(r)}</span>`).join("")}</div>
+    <h2 style="margin-top:16px">Zonas</h2><div class="chips">${d.zonas.map(z=>`<span>📍 ${esc(z)}</span>`).join("")}</div></section>
+  ${d.fotos.length?`<section class="card sec"><h2>Trabajos realizados <span class="tag g" style="letter-spacing:0">${d.fotos.length} ${d.fotos.length===1?"foto":"fotos"}</span></h2><div class="gal">${d.fotos.map((f,i)=>`<button type="button" data-f="${esc(f)}" aria-label="Ver foto ${i+1}"><img src="${foto(f)}" alt="" loading="lazy"></button>`).join("")}</div></section>`:""}
+  <section class="card sec"><h2>Reseñas</h2>
+    ${tot?`<div class="res"><div><p class="prom">${d.promedio.toLocaleString("es-AR",{minimumFractionDigits:1})}</p>${estrellas(d.promedio)}<p class="note">sobre ${tot} ${tot===1?"reseña":"reseñas"}</p></div>
+      <div class="bars">${d.distribucion.map((n,i)=>`<div><span>${5-i} ★</span><i><b style="width:${Math.round(n/tot*100)}%"></b></i><span>${n}</span></div>`).join("")}</div></div>
+      ${d.resenas.map(r=>`<article class="rv"><div class="row" style="margin:0">${estrellas(r.estrellas)}<span class="m">${esc(r.servicio||"")} · ${esc(r.zona||"")} · ${mes(r.creado)}</span></div>${r.texto?`<p>${esc(r.texto)}</p>`:""}</article>`).join("")}
+      <p class="nota">Solo pueden calificar los clientes que contrataron a ${esc(d.nombre.split(" ")[0])} por Central de Servicios y terminaron el trabajo.</p>`
+    :`<p class="note">Todavía no tiene reseñas. Solo pueden calificar los clientes que lo contrataron por Central de Servicios y terminaron el trabajo.</p>`}</section>
+  <p class="nota" style="text-align:center;margin-top:18px">Por seguridad, los datos de contacto se comparten recién cuando confirmás el trabajo y pagás a Central de Servicios.</p>`;
+  const dlg=document.getElementById("dlg"),di=document.getElementById("dimg");
+  app.querySelectorAll(".gal button").forEach(b=>b.addEventListener("click",()=>{di.src=foto(b.dataset.f);try{dlg.showModal()}catch(_){window.open(di.src,"_blank")}}));
+}
+cargar();
+}
+</script>
+</body>
+</html>

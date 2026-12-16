@@ -1,7 +1,7 @@
 import { getDatabase } from "@netlify/database";
 import { getStore } from "@netlify/blobs";
 import {
-  json, texto, numDe, ZONAS, PRIV, AVISO_PRIV, sha256, aleatorio, hashClave, iguales, listaTexto, streamAdjunto,
+  json, texto, numDe, ZONAS, PRIV, AVISO_PRIV, sha256, aleatorio, hashClave, iguales, listaTexto, streamAdjunto, GARANTIAS, FOTO_MAX, FOTOS_TRABAJO_MAX, TIPOS_FOTO, servirFoto,
 } from "../lib/comun.mts";
 
 const db = getDatabase();
@@ -21,7 +21,9 @@ async function nuevaSesion(proId: number) {
 const perfil = (p: any) => ({
   nombre: p.nombre, email: p.email, telefono: p.telefono, matricula: p.matricula,
   rubros: p.rubros, grupos: p.grupos, zonas: p.zonas, estado: p.estado, rubros_pend: p.rubros_pend ?? [],
+  codigo: p.codigo, sobre: p.sobre ?? "", garantia: p.garantia ?? "", horario: p.horario ?? "", urgencias: !!p.urgencias, verif: p.verif ?? {},
 });
+const fotosStore = () => getStore({ name: "fotos", consistency: "strong" });
 const pedidoParaPro = (x: any) => ({
   id: x.id, num: numDe(x.id), texto: x.texto, grupo: x.grupo, servicio: x.servicio, rubro: x.rubro,
   respuestas: x.respuestas, cuando: x.cuando, zona: x.zona, precio: x.precio, visita: x.visita,
@@ -82,6 +84,10 @@ export default async (req: Request, context: any) => {
     const telefono = texto(b?.telefono, 30);
     if (!telefono) return json({ error: "Falta tu WhatsApp" }, 400);
     const matricula = texto(b?.matricula, 60);
+    const sobre = texto(b?.sobre, 600) || null, horario = texto(b?.horario, 80) || null;
+    const garantia = GARANTIAS.includes(b?.garantia) ? b.garantia : null;
+    for (const [nom, v] of [["Sobre mí", sobre], ["Días y horario", horario]] as const)
+      if (v && PRIV.test(v)) return json({ error: `${nom}: no pongas teléfonos, emails, redes ni links. Los clientes te contactan por la plataforma.` }, 422);
     if (b?.clave_nueva) {
       if (typeof b.clave_nueva !== "string" || b.clave_nueva.length < 8) return json({ error: "La contraseña nueva tiene que tener al menos 8 caracteres" }, 400);
       if (!iguales(await hashClave(String(b?.clave_actual ?? ""), pro.salt), pro.hash)) return json({ error: "La contraseña actual no es correcta" }, 400);
@@ -97,7 +103,7 @@ export default async (req: Request, context: any) => {
     const [r] = await db.sql`UPDATE profesionales SET telefono = ${telefono}, matricula = ${matricula},
         rubros = ${JSON.stringify(uniq(activos.map((x) => x[0])))}::jsonb, grupos = ${JSON.stringify(uniq(activos.map((x) => x[1])))}::jsonb,
         rubros_pend = ${JSON.stringify(uniq(pend.map((x) => x[0])))}::jsonb, grupos_pend = ${JSON.stringify(uniq(pend.map((x) => x[1])))}::jsonb,
-        zonas = ${JSON.stringify(zonas)}::jsonb,
+        zonas = ${JSON.stringify(zonas)}::jsonb, sobre = ${sobre}, horario = ${horario}, garantia = ${garantia}, urgencias = ${!!b?.urgencias},
         cambios = CASE WHEN ${cambioDatos || pend.length > 0} THEN NOW() ELSE cambios END
       WHERE id = ${pro.id} RETURNING *`;
     if (b?.clave_nueva) {
@@ -105,6 +111,41 @@ export default async (req: Request, context: any) => {
       await db.sql`UPDATE profesionales SET salt = ${salt}, hash = ${await hashClave(b.clave_nueva, salt)} WHERE id = ${pro.id}`;
     }
     return json({ perfil: perfil(r), pendientes: pend.map((x) => x[0]) });
+  }
+
+  if (req.method === "POST" && accion === "foto") {
+    const tipo = new URL(req.url).searchParams.get("tipo") === "perfil" ? "perfil" : "trabajo";
+    const type = (req.headers.get("content-type") ?? "").split(";")[0].trim();
+    if (!TIPOS_FOTO.includes(type)) return json({ error: "Subí una foto en JPG, PNG o WEBP" }, 400);
+    if (tipo === "trabajo") {
+      const [c] = await db.sql`SELECT COUNT(*) AS n FROM fotos WHERE pro_id = ${pro.id} AND tipo = 'trabajo' AND estado <> 'rechazada'`;
+      if (Number(c.n) >= FOTOS_TRABAJO_MAX) return json({ error: `Podés tener hasta ${FOTOS_TRABAJO_MAX} fotos de trabajos. Borrá alguna para subir otra.` }, 409);
+    }
+    const buf = await req.arrayBuffer();
+    if (!buf.byteLength || buf.byteLength > FOTO_MAX) return json({ error: "La foto pesa demasiado (máximo 4 MB)" }, 413);
+    const fid = aleatorio(8), st = fotosStore();
+    await st.set(`${pro.id}/${fid}`, buf);
+    if (tipo === "perfil") {
+      const viejas = await db.sql`DELETE FROM fotos WHERE pro_id = ${pro.id} AND tipo = 'perfil' AND estado <> 'aprobada' RETURNING fid`;
+      for (const v of viejas) await st.delete(`${pro.id}/${v.fid}`);
+    }
+    const [f] = await db.sql`INSERT INTO fotos (pro_id, fid, tipo, type, size) VALUES (${pro.id}, ${fid}, ${tipo}, ${type}, ${buf.byteLength}) RETURNING id, fid, tipo, estado`;
+    return json(f, 201);
+  }
+  if (req.method === "GET" && accion === "fotos") {
+    return json(await db.sql`SELECT id, fid, tipo, estado FROM fotos WHERE pro_id = ${pro.id} ORDER BY tipo, id DESC`);
+  }
+  if (req.method === "POST" && accion === "borrar-foto") {
+    let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+    const [f] = await db.sql`DELETE FROM fotos WHERE id = ${Number(b?.id) || 0} AND pro_id = ${pro.id} RETURNING fid`;
+    if (!f) return json({ error: "Foto no encontrada" }, 404);
+    await fotosStore().delete(`${pro.id}/${f.fid}`);
+    return json({ ok: true });
+  }
+  if (req.method === "GET" && accion === "miafoto" && a1) {
+    const [f] = await db.sql`SELECT fid, type FROM fotos WHERE id = ${Number(a1) || 0} AND pro_id = ${pro.id}`;
+    if (!f) return json({ error: "Foto no encontrada" }, 404);
+    return servirFoto(fotosStore(), `${pro.id}/${f.fid}`, f.type, false);
   }
 
   if (req.method === "POST" && accion === "salir") {

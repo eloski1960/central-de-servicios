@@ -1,11 +1,11 @@
 import { getDatabase } from "@netlify/database";
-import { json, texto, numero, tokenValido, publico, PRIV, AVISO_PRIV, nombrePila, cobertura } from "../lib/comun.mts";
+import { json, texto, numero, tokenValido, publico, PRIV, AVISO_PRIV, nombreCorto, cobertura, resumenPros } from "../lib/comun.mts";
 
 const db = getDatabase();
 
 async function ofertasDe(pedidoId: number) {
   const ofs = await db.sql`
-    SELECT o.id, o.monto, o.mensaje, o.creado, p.nombre, p.matricula, p.id AS pro_id,
+    SELECT o.id, o.monto, o.mensaje, o.creado, p.nombre, p.matricula, p.id AS pro_id, p.codigo, p.verif, p.urgencias,
       (SELECT COUNT(*) FROM pedidos x WHERE x.pro_id = p.id AND x.estado = 'terminado') AS trabajos
     FROM ofertas o JOIN profesionales p ON p.id = o.pro_id
     WHERE o.pedido_id = ${pedidoId} ORDER BY o.creado`;
@@ -14,9 +14,12 @@ async function ofertasDe(pedidoId: number) {
     ? await db.sql`SELECT oferta_id, autor, texto, creado FROM mensajes
         WHERE oferta_id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)::int) ORDER BY id`
     : [];
+  const res = await resumenPros(db, [...new Set(ofs.map((o: any) => o.pro_id as number))]);
   return ofs.map((o: any) => ({
+    codigo: o.codigo, foto: res[o.pro_id]?.foto ?? null, promedio: res[o.pro_id]?.promedio ?? null, n_resenas: res[o.pro_id]?.resenas ?? 0,
+    dni: !!o.verif?.dni, urgencias: !!o.urgencias,
     id: o.id, monto: o.monto, mensaje: o.mensaje, creado: o.creado, pro_id: o.pro_id,
-    nombre: nombrePila(o.nombre), matriculado: !!o.matricula, trabajos: Number(o.trabajos),
+    nombre: nombreCorto(o.nombre), matriculado: !!o.matricula || !!o.verif?.matricula, trabajos: Number(o.trabajos),
     mensajes: msgs.filter((m: any) => m.oferta_id === o.id).map((m: any) => ({ autor: m.autor, texto: m.texto, creado: m.creado })),
   }));
 }
@@ -32,7 +35,20 @@ export default async (req: Request, context: any) => {
 
     if (req.method === "GET" && !accion) {
       const ofertas = await ofertasDe(p.id);
-      return json({ ...publico(p), ofertas: ofertas.map(({ pro_id, ...o }) => ({ ...o, elegida: pro_id === p.pro_id })), elegido: p.pro_id !== null, precio_final: p.precio_final, cobertura: await cobertura(db, p.rubro, p.grupo, p.zona) });
+      return json({ ...publico(p), ofertas: ofertas.map(({ pro_id, ...o }) => ({ ...o, elegida: pro_id === p.pro_id })), elegido: p.pro_id !== null, precio_final: p.precio_final, cobertura: await cobertura(db, p.rubro, p.grupo, p.zona),
+        resena: (await db.sql`SELECT estrellas, texto FROM resenas WHERE pedido_id = ${p.id}`)[0] ?? null });
+    }
+    if (req.method === "POST" && accion === "resena") {
+      if (p.estado !== "terminado" || p.pro_id === null) return json({ error: "Podés calificar cuando el trabajo figure como terminado" }, 409);
+      let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+      const estrellas = Math.round(Number(b?.estrellas));
+      if (!(estrellas >= 1 && estrellas <= 5)) return json({ error: "Elegí de 1 a 5 estrellas" }, 400);
+      const t = texto(b?.texto, 800);
+      if (t && PRIV.test(t)) return json({ error: "La reseña no puede tener teléfonos, emails, redes ni links." }, 422);
+      const r = await db.sql`INSERT INTO resenas (pedido_id, pro_id, estrellas, texto) VALUES (${p.id}, ${p.pro_id}, ${estrellas}, ${t || null})
+        ON CONFLICT (pedido_id) DO NOTHING RETURNING id`;
+      if (!r.length) return json({ error: "Ya calificaste este trabajo" }, 409);
+      return json({ ok: true }, 201);
     }
     if (req.method === "POST" && accion === "cancelar") {
       const r = await db.sql`UPDATE pedidos SET estado = 'cancelado', actualizado = NOW() WHERE id = ${p.id} AND pro_id IS NULL AND estado IN ('recibido', 'buscando') RETURNING id`;
