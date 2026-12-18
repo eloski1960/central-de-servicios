@@ -33,6 +33,11 @@ input,select,textarea{min-height:40px;padding:6px 10px;border:2px solid var(--li
 .adj{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .adj a{display:block;width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
 .adj img,.adj video{width:100%;height:100%;object-fit:cover}
+.alerta{margin:6px 0;padding:6px 10px;border-radius:8px;background:light-dark(#fde8e6,#4a1712);color:light-dark(#8a1c12,#ffd2cc);font-weight:700;font-size:14px}
+.conv{margin-top:10px;border-top:1px solid var(--line,#D9E0EC);padding-top:8px}.conv summary{cursor:pointer;font-weight:700;min-height:32px}
+.cv h3{font:800 15px Montserrat,sans-serif;margin:12px 0 6px}.th{display:grid;gap:6px}.th .b{margin:0;padding:8px 12px;border-radius:10px;font-size:15px;background:light-dark(#F3F6FB,#101c33)}
+.th .b small{display:block;font-size:12px;font-weight:700;opacity:.75}.th .b.cli{border-left:4px solid #0A1A45}.th .b.pro{border-left:4px solid #4A5677}.th .b.adm{border-left:4px solid #FF7A00}.th .b.sis{font-style:italic}
+.rp{display:grid;gap:6px;margin-top:6px}.rp textarea{width:100%}
 .mod{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .side{display:grid;gap:8px;align-content:start}
 .msg{color:#b42318;font-weight:600}
@@ -77,13 +82,28 @@ function bindLogin(){
   document.getElementById("login").addEventListener("submit",e=>{e.preventDefault();key=document.getElementById("pw").value;try{sessionStorage.setItem("cs-admin",key)}catch(_){}cargar()});
 }
 function lista(){
-  const vis=pedidos.filter(p=>!filtro||p.estado===filtro);
-  app.innerHTML=tabs()+`<div class="bar"><select id="f" aria-label="Filtrar por estado"><option value="">Todos los estados</option>${Object.entries(EST).map(([k,v])=>`<option value="${k}" ${k===filtro?"selected":""}>${v}</option>`).join("")}</select><button class="btn" id="re" type="button">Actualizar</button><span>${vis.length} de ${pedidos.length} pedidos</span></div>
+  const nat=pedidos.filter(p=>alertas(p).length).length;
+  const vis=pedidos.filter(p=>!filtro||(filtro==="atencion"?alertas(p).length:p.estado===filtro)).sort((a,b)=>(alertas(b).length?1:0)-(alertas(a).length?1:0));
+  app.innerHTML=tabs()+`<div class="bar"><select id="f" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option value="atencion" ${filtro==="atencion"?"selected":""}>⚠ Necesitan atención (${nat})</option>${Object.entries(EST).map(([k,v])=>`<option value="${k}" ${k===filtro?"selected":""}>${v}</option>`).join("")}</select><button class="btn" id="re" type="button">Actualizar</button><span>${vis.length} de ${pedidos.length} pedidos</span></div>
   <div class="list">${vis.length?vis.map(card).join(""):`<p>No hay pedidos todavía.</p>`}</div>`;
   bindTabs();
   document.getElementById("f").addEventListener("change",e=>{filtro=e.target.value;lista()});
   document.getElementById("re").addEventListener("click",cargar);
   app.querySelectorAll("form.side").forEach(f=>f.addEventListener("submit",guardar));
+  app.querySelectorAll("details.conv").forEach(d=>d.addEventListener("toggle",()=>{if(d.open)conv(d)}));
+}
+async function conv(d){
+  const cv=d.querySelector(".cv"),num=d.dataset.num;
+  let x;try{x=await api("/api/admin/pedidos/"+num)}catch(e){cv.textContent=e.message;return}
+  const quien={cli:"Cliente",pro:"Profesional",sis:"Aviso",adm:"Central"};
+  const burb=(m,pro)=>`<p class="b ${m.autor}"><small>${m.autor==="pro"?esc(pro):quien[m.autor]||m.autor} · ${new Date(m.creado).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})}</small>${m.motivo&&m.texto!==m.motivo?`<b>${esc(m.motivo)}.</b> `:""}${esc(m.texto)}</p>`;
+  cv.innerHTML=`<h3>Con Central de Servicios</h3><div class="th">${x.soporte.length?x.soporte.map(m=>burb(m)).join(""):'<p class="meta">El cliente todavía no le escribió a Central.</p>'}</div>
+    <form class="rp" data-k="sop"><textarea name="t" rows="2" maxlength="800" placeholder="Respuesta al cliente (la ve en su seguimiento)"></textarea><button class="btn" type="submit">Responder al cliente</button></form>
+    ${x.ofertas.map(o=>`<h3>Chat cliente ↔ ${esc(o.nombre)} · ${o.monto==null?"sin valor":money(o.monto)}${o.retirada?" · desistió":""}</h3><div class="th">${o.mensajes.length?o.mensajes.map(m=>burb(m,o.nombre)).join(""):'<p class="meta">Sin mensajes.</p>'}</div>
+    <form class="rp" data-k="of" data-of="${o.id}"><textarea name="t" rows="2" maxlength="800" placeholder="Escribir en este chat como Central (lo ven el cliente y ${esc(o.nombre)})"></textarea><button class="btn alt" type="submit">Escribir en el chat</button></form>`).join("")||'<p class="meta">Ningún profesional respondió todavía.</p>'}<p class="ok" role="status"></p>`;
+  cv.querySelectorAll("form.rp").forEach(f=>f.addEventListener("submit",async e=>{e.preventDefault();const t=f.elements.t.value.trim();if(!t)return;const st=cv.querySelector(".ok");st.textContent="Enviando…";
+    try{await api("/api/admin/pedidos/"+num,{method:"POST",body:JSON.stringify(f.dataset.k==="of"?{oferta_id:+f.dataset.of,texto:t}:{texto:t})});
+      if(f.dataset.k==="sop"){const p=pedidos.find(q=>q.num==num);if(p){p.sop_pend=0;p.n_sop++}}conv(d)}catch(x){st.textContent=x.message}}));
 }
 function tabs(){const nf=fotos.filter(x=>x.estado==="pendiente").length,np=pros.filter(x=>x.estado==="pendiente"||(x.rubros_pend||[]).length).length;return `<div class="bar"><button class="btn ${tab==="pedidos"?"":"alt"}" data-t="pedidos" type="button">Pedidos (${pedidos.length})</button><button class="btn ${tab==="pros"?"":"alt"}" data-t="pros" type="button">Profesionales${np?` · ${np} por aprobar`:""}</button><button class="btn ${tab==="mod"?"":"alt"}" data-t="mod" type="button">Moderación${nf?` · ${nf} fotos por revisar`:""}</button></div>`}
 function mostrar(){tab==="pedidos"?lista():tab==="pros"?listaPros():listaMod()}
@@ -120,18 +140,32 @@ function listaPros(){
   app.querySelectorAll("[data-pro]").forEach(b=>b.addEventListener("click",async()=>{const st=app.querySelector(`[data-s="${b.dataset.pro}"]`);st.textContent="Guardando…";
     try{const r=await api("/api/admin/profesionales/"+b.dataset.pro,{method:"PATCH",body:JSON.stringify({estado:b.dataset.e})});pros=pros.map(x=>x.id===r.id?{...x,estado:r.estado}:x);listaPros()}catch(e){st.textContent=e.message}}));
 }
+const hace=t=>{const mi=Math.max(0,Math.round((Date.now()-new Date(t))/60000));return mi<1?"recién":mi<60?`hace ${mi} min`:mi<2880?`hace ${Math.round(mi/60)} h`:`hace ${Math.round(mi/1440)} días`};
+const horas=t=>(Date.now()-new Date(t))/3600000;
+function alertas(p){
+  const a=[];
+  if(p.sop_pend)a.push("El cliente le escribió a Central y espera respuesta");
+  if(["recibido","buscando"].includes(p.estado)&&!p.n_ofertas&&horas(p.creado)>2)a.push(`Sin respuestas de profesionales desde ${hace(p.creado)}`);
+  if(["recibido","buscando"].includes(p.estado)&&p.n_ofertas&&horas(p.actualizado)>24)a.push(`Tiene respuestas, pero no hay movimiento desde ${hace(p.actualizado)}`);
+  if(p.estado==="asignado"&&horas(p.actualizado)>48)a.push(`Asignado ${hace(p.actualizado)} y el profesional no marcó el inicio`);
+  if(p.estado==="en_curso"&&horas(p.actualizado)>24*7)a.push(`En curso desde ${hace(p.actualizado)}`);
+  return a;
+}
 function card(p){
   const fecha=new Date(p.creado).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"});
   const seg=location.origin+"/#pedido-"+p.token;
   return `<article class="p"><div>
-  <h2>N.º ${esc(p.num)} · ${esc(p.servicio||"Sin servicio")}</h2>
+  <h2>N.º ${esc(p.num)} · ${esc(p.servicio||"Sin servicio")} <span class="tag">${esc(EST[p.estado]||p.estado)}</span></h2>
   <div class="meta">${esc(p.grupo)} · ${esc(p.zona)} · ${esc(p.cuando)} · ${esc(fecha)}</div>
+  <div class="meta">Enviado ${hace(p.creado)} · último cambio de estado ${hace(p.actualizado)}${p.ult_msg?` · último mensaje en el chat ${hace(p.ult_msg)}`:""}</div>
+  ${alertas(p).map(x=>`<p class="alerta">⚠ ${esc(x)}</p>`).join("")}
   <p>${esc(p.texto)}</p>
   ${p.respuestas.length?`<ul>${p.respuestas.map(r=>`<li>${esc(r[0])} <b>${esc(r[1])}</b></li>`).join("")}</ul>`:""}
   <div class="price">${p.precio_final==null&&p.precio==null&&p.estimacion?`<small style="font-size:12px;font-weight:600;display:block">Web</small>${money(p.estimacion.min)} a ${money(p.estimacion.max)}`:money(p.precio_final??p.precio)}${p.visita?' <span class="tag">Visita</span>':""}</div>
   <p class="meta">${p.n_ofertas?`${p.n_ofertas} respuesta(s) de profesionales`:"Sin respuestas de profesionales todavía"}${!p.n_pros&&!["terminado","cancelado"].includes(p.estado)?` · <b style="color:#b42318">No hay profesionales aprobados de ${esc(p.rubro||"este rubro")} en ${esc(p.zona||"esta zona")}</b>`:""}${p.pro_nombre?` · Elegido: <b>${esc(p.pro_nombre)}</b>`:""}</p>
   ${p.adjuntos.length?`<div class="adj">${p.adjuntos.map((a,i)=>`<a href="/api/adjuntos/${esc(p.token)}/${esc(a.fid)}" target="_blank" rel="noopener" aria-label="Abrir adjunto ${i+1}">${a.type.startsWith("video/")?`<video src="/api/adjuntos/${esc(p.token)}/${esc(a.fid)}" muted preload="metadata"></video>`:`<img src="/api/adjuntos/${esc(p.token)}/${esc(a.fid)}" alt="">`}</a>`).join("")}</div>`:""}
   <p class="meta"><a href="${esc(seg)}" target="_blank" rel="noopener">Ver como lo ve el cliente</a></p>
+  <details class="conv" data-num="${esc(p.num)}"><summary>Conversaciones y mensajes${p.n_sop?` · ${p.n_sop} con Central`:""}${p.sop_pend?' <span class="tag" style="background:#b42318;color:#fff">Responder</span>':""}</summary><div class="cv">Cargando…</div></details>
   </div>
   <form class="side" data-num="${esc(p.num)}">
     <label>Estado<select name="estado">${Object.entries(EST).map(([k,v])=>`<option value="${k}" ${k===p.estado?"selected":""}>${v}</option>`).join("")}</select></label>

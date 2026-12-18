@@ -171,7 +171,7 @@ export default async (req: Request, context: any) => {
 
   if (req.method === "GET" && accion === "ofertas") {
     const ofs = await db.sql`
-      SELECT o.id AS oferta_id, o.monto, o.mensaje, x.*, x.id AS pid
+      SELECT o.id AS oferta_id, o.monto, o.mensaje, o.retirada, x.*, x.id AS pid
       FROM ofertas o JOIN pedidos x ON x.id = o.pedido_id
       WHERE o.pro_id = ${pro.id} ORDER BY o.creado DESC LIMIT 100`;
     const ids = ofs.map((o: any) => o.oferta_id);
@@ -182,9 +182,37 @@ export default async (req: Request, context: any) => {
     return json(ofs.map((o: any) => ({
       oferta_id: o.oferta_id, monto: o.monto, mensaje: o.mensaje,
       pedido: pedidoParaPro({ ...o, id: o.pid }),
-      resultado: o.pro_id === pro.id ? "elegido" : o.pro_id ? "otro" : o.estado === "cancelado" ? "cancelado" : "pendiente",
+      resultado: o.retirada ? "retirada" : o.pro_id === pro.id ? "elegido" : o.pro_id ? "otro" : o.estado === "cancelado" ? "cancelado" : "pendiente",
       mensajes: msgs.filter((m: any) => m.oferta_id === o.oferta_id).map((m: any) => ({ autor: m.autor, texto: m.texto, creado: m.creado })),
     })));
+  }
+
+  if (req.method === "POST" && accion === "estado") {
+    let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+    const acc = String(b?.accion ?? "");
+    const [o] = await db.sql`SELECT o.id, x.id AS pid, x.estado FROM ofertas o JOIN pedidos x ON x.id = o.pedido_id
+      WHERE o.id = ${Number(b?.oferta_id) || 0} AND o.pro_id = ${pro.id} AND x.pro_id = ${pro.id} AND o.retirada = FALSE`;
+    if (!o) return json({ error: "Este trabajo no está asignado a vos" }, 404);
+    const nombre = pro.nombre.trim().split(/\s+/)[0];
+    const pasos: Record<string, [string[], string, string]> = {
+      empezar: [["asignado"], "en_curso", `${nombre} empezó el trabajo.`],
+      terminar: [["asignado", "en_curso"], "terminado", `${nombre} marcó el trabajo como terminado. Si falta algo, avisale a Central de Servicios desde tu seguimiento.`],
+    };
+    if (acc === "desistir") {
+      if (o.estado !== "asignado") return json({ error: "Solo podés desistir antes de empezar el trabajo. Escribile a Central de Servicios." }, 409);
+      const motivo = texto(b?.motivo, 300);
+      if (motivo && PRIV.test(motivo)) return json({ error: AVISO_PRIV }, 422);
+      await db.sql`UPDATE pedidos SET pro_id = NULL, precio_final = NULL, estado = 'buscando', actualizado = NOW() WHERE id = ${o.pid} AND pro_id = ${pro.id}`;
+      await db.sql`UPDATE ofertas SET retirada = TRUE WHERE id = ${o.id}`;
+      await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${o.id}, 'sis', ${`${nombre} avisó que no va a poder hacer el trabajo${motivo ? ": " + motivo : "."} Podés elegir a otro profesional.`})`;
+      return json({ ok: true, estado: "buscando" });
+    }
+    const paso = pasos[acc];
+    if (!paso) return json({ error: "Acción inválida" }, 400);
+    if (!paso[0].includes(o.estado)) return json({ error: "El trabajo ya cambió de estado. Actualizá la página." }, 409);
+    await db.sql`UPDATE pedidos SET estado = ${paso[1]}, actualizado = NOW() WHERE id = ${o.pid} AND pro_id = ${pro.id}`;
+    await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${o.id}, 'sis', ${paso[2]})`;
+    return json({ ok: true, estado: paso[1] });
   }
 
   if (req.method === "POST" && accion === "ofertas") {
@@ -228,7 +256,7 @@ export default async (req: Request, context: any) => {
     if (!t) return json({ error: "Escribí un mensaje" }, 400);
     if (PRIV.test(t)) return json({ error: AVISO_PRIV }, 422);
     const [o] = await db.sql`SELECT o.id FROM ofertas o JOIN pedidos x ON x.id = o.pedido_id
-      WHERE o.id = ${Number(b?.oferta_id) || 0} AND o.pro_id = ${pro.id} AND x.estado <> 'cancelado'
+      WHERE o.id = ${Number(b?.oferta_id) || 0} AND o.pro_id = ${pro.id} AND x.estado <> 'cancelado' AND o.retirada = FALSE
         AND (x.pro_id IS NULL OR x.pro_id = ${pro.id})`;
     if (!o) return json({ error: "Esta conversación ya está cerrada" }, 404);
     await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${o.id}, 'pro', ${t})`;

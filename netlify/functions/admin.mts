@@ -97,13 +97,35 @@ export default async (req: Request, context: any) => {
   if (req.method === "GET" && !context.params?.num) {
     const rows = await db.sql`
       SELECT x.*, (SELECT COUNT(*) FROM ofertas o WHERE o.pedido_id = x.id) AS n_ofertas, pr.nombre AS pro_nombre,
+        (SELECT MAX(m.creado) FROM mensajes m JOIN ofertas o ON o.id = m.oferta_id WHERE o.pedido_id = x.id) AS ult_msg,
+        (SELECT COUNT(*) FROM soporte s WHERE s.pedido_id = x.id AND s.autor = 'cli'
+           AND s.id > COALESCE((SELECT MAX(a.id) FROM soporte a WHERE a.pedido_id = x.id AND a.autor = 'adm'), 0)) AS sop_pend,
+        (SELECT COUNT(*) FROM soporte s WHERE s.pedido_id = x.id) AS n_sop,
         (SELECT COUNT(*) FROM profesionales q WHERE q.estado = 'aprobado' AND q.zonas ? COALESCE(x.zona, '')
            AND (q.rubros ? COALESCE(x.rubro, '') OR (COALESCE(x.rubro, '') LIKE 'Otro%' AND q.grupos ? COALESCE(x.grupo, '')))) AS n_pros
       FROM pedidos x LEFT JOIN profesionales pr ON pr.id = x.pro_id
       ORDER BY x.creado DESC LIMIT 300`;
-    return json(rows.map((p: any) => ({ ...publico(p), token: p.token, rubro: p.rubro, n_ofertas: Number(p.n_ofertas), n_pros: Number(p.n_pros), pro_nombre: p.pro_nombre, precio_final: p.precio_final })));
+    return json(rows.map((p: any) => ({ ...publico(p), token: p.token, rubro: p.rubro, n_ofertas: Number(p.n_ofertas), n_pros: Number(p.n_pros), pro_nombre: p.pro_nombre, precio_final: p.precio_final,
+      ult_msg: p.ult_msg, sop_pend: Number(p.sop_pend), n_sop: Number(p.n_sop) })));
   }
   if (context.params?.tipo !== "pedidos") return json({ error: "No encontrado" }, 404);
+  if (req.method === "GET" && Number.isInteger(id) && id > 0) {
+    const ofs = await db.sql`SELECT o.id, o.monto, o.retirada, o.creado, p.nombre FROM ofertas o JOIN profesionales p ON p.id = o.pro_id WHERE o.pedido_id = ${id} ORDER BY o.id`;
+    const msgs = await db.sql`SELECT m.oferta_id, m.autor, m.texto, m.creado FROM mensajes m JOIN ofertas o ON o.id = m.oferta_id WHERE o.pedido_id = ${id} ORDER BY m.id`;
+    const sop = await db.sql`SELECT autor, motivo, texto, creado FROM soporte WHERE pedido_id = ${id} ORDER BY id`;
+    return json({ ofertas: ofs.map((o: any) => ({ ...o, mensajes: msgs.filter((m: any) => m.oferta_id === o.id) })), soporte: sop });
+  }
+  if (req.method === "POST" && Number.isInteger(id) && id > 0) {
+    let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+    const t = texto(b?.texto, 800);
+    if (!t) return json({ error: "Escribí el mensaje" }, 400);
+    if (b?.oferta_id) {
+      const r = await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) SELECT o.id, 'adm', ${t} FROM ofertas o WHERE o.id = ${Number(b.oferta_id) || 0} AND o.pedido_id = ${id} RETURNING id`;
+      return r.length ? json({ ok: true }, 201) : json({ error: "Conversación no encontrada" }, 404);
+    }
+    const r = await db.sql`INSERT INTO soporte (pedido_id, autor, texto) SELECT x.id, 'adm', ${t} FROM pedidos x WHERE x.id = ${id} RETURNING id`;
+    return r.length ? json({ ok: true }, 201) : json({ error: "Pedido no encontrado" }, 404);
+  }
   if (req.method === "PATCH" && Number.isInteger(id) && id > 0) {
     let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
     const estado = ESTADOS.includes(b?.estado) ? b.estado : null;

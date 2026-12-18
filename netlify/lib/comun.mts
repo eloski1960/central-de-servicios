@@ -129,3 +129,5 @@ export function datosEstimacion(b: any) {
 }
 export const claveEstimacion = (d: ReturnType<typeof datosEstimacion>) =>
   sha256(JSON.stringify([d.texto.toLowerCase().replace(/\s+/g, " "), d.servicio, d.zona, d.respuestas]));
+
+export const MOTIVOS = ["No recibí ofertas", "No vino el profesional", "Servicio incompleto", "Quiero cancelar", "Otra consulta"];

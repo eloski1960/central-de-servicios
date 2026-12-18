@@ -71,6 +71,8 @@ nav .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
 .chip{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Open Sans",sans-serif;cursor:pointer}
 .chip:hover{border-color:var(--blue)}.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .est small{color:var(--soft)}.est .fu a{color:inherit}.spin{display:inline-block;width:14px;height:14px;border:3px solid #FF7A00;border-right-color:transparent;border-radius:50%;animation:gira .8s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes gira{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.sop{border:2px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:6px}.sop h3{margin:0;font-size:17px}.sop .chips{display:flex;flex-wrap:wrap;gap:8px}
+.pm p.ma{background:light-dark(#fff1e3,#3d2511);color:light-dark(#5a2b00,#ffe1c2);border-left:4px solid #FF7A00;align-self:stretch;max-width:100%}
 .aviso-cob{background:#fff4e5;color:#5a2b00;border-left:4px solid #FF7A00;border-radius:12px;padding:12px 14px;font-size:15px}.aviso-cob b{display:block;margin-bottom:4px}
 .acc{display:flex;flex-wrap:wrap;gap:8px}.acc .btn{min-height:40px;font-size:15px}
 .alert{background:#fde8e6;color:#7a1206;border-radius:12px;padding:14px;font-weight:600}
@@ -100,6 +102,8 @@ form.pub input{min-height:44px;font:16px "Open Sans",sans-serif;padding:0 12px;b
 .sect:hover{border-color:#FFA21F}.sect[aria-pressed=true]{background:#fff;color:#0A1A45;border-color:#FF7A00}.sect[aria-pressed=true] small{color:#4A5677}
 .sect.em{border-color:#ff8a80;background:rgba(229,57,53,.16)}.sect.em[aria-pressed=true]{background:#fde8e6;color:#7a1206;border-color:#e53935}
 .files{display:flex;flex-direction:column;gap:8px}
+.borrar{align-self:flex-start;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid #FF7A00;background:light-dark(#fff1e3,#3d2511);color:light-dark(#8a3a00,#ffd7ad);font:700 15px "Open Sans",sans-serif;cursor:pointer}.borrar:hover{background:#FF7A00;color:#0A1A45}.borrar[hidden]{display:none}
+.addfs{display:flex;flex-wrap:wrap;gap:8px}
 .addf{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:2px dashed var(--line);border-radius:10px;font-weight:600;cursor:pointer;color:var(--ink)}
 .addf:hover{border-color:var(--blue)}.addf input{position:absolute;opacity:0;width:1px;height:1px}
 .addf:focus-within{outline:3px solid var(--orange);outline-offset:2px}
@@ -116,10 +120,10 @@ form.pub input{min-height:44px;font:16px "Open Sans",sans-serif;padding:0 12px;b
 .pm p.mp{background:light-dark(#e3ebfb,#22345c);border:1px solid var(--line);align-self:flex-start}.pm p.mc{background:#0A1A45;color:#fff;align-self:flex-end}.pm p.ms{background:#fff4e5;color:#7a3a00;align-self:stretch;max-width:none;font-size:14px}
 .pf{display:flex;gap:8px}.pf input{flex:1;min-height:44px;font:16px "Open Sans",sans-serif;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .btn.ghost{background:transparent;color:inherit;border:2px solid currentColor}.otro{margin-top:6px}
-.lnk{background:none;border:0;padding:0;margin-left:4px;color:#1F5BB5;text-decoration:underline;font:600 15px "Open Sans",sans-serif;cursor:pointer;min-height:32px}
+.lnk{background:none;border:0;padding:0;margin-left:4px;color:light-dark(#1F5BB5,#a9c7ff);text-decoration:underline;font:600 15px "Open Sans",sans-serif;cursor:pointer;min-height:32px}
 .rt{font-size:14px;color:var(--soft)}.stars{color:#FF7A00;letter-spacing:1px}
 .refs summary{cursor:pointer;font-weight:600;font-size:14px;color:#1F5BB5;min-height:28px}.refs p{margin:6px 0 0;font-size:14px;font-style:italic;color:var(--soft)}
-.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.tl li{padding:8px 12px 8px 34px;border-radius:10px;background:var(--tint);color:var(--soft);position:relative}.tl li::before{content:"";position:absolute;left:12px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;border:2px solid var(--line)}.tl li.ok{color:var(--ink)}.tl li.ok::before{background:#0A1A45;border-color:#0A1A45}.tl li.now{color:var(--ink);font-weight:700;background:#fff1e3}.tl li.now::before{background:#FF7A00;border-color:#FF7A00}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.tl li{padding:8px 12px 8px 34px;border-radius:10px;background:var(--tint);color:var(--soft);position:relative}.tl li::before{content:"";position:absolute;left:12px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;border:2px solid var(--line)}.tl li.ok{color:var(--ink)}.tl li.ok::before{background:light-dark(#0A1A45,#86dca2);border-color:light-dark(#0A1A45,#86dca2)}.tl li.now{color:light-dark(#0A1A45,#ffe1c2);font-weight:700;background:light-dark(#fff1e3,#3d2511);border:2px solid #FF7A00}.tl li.now::before{background:#FF7A00;border-color:#FF7A00}
 .tbtn{width:100%;margin-top:14px}
 summary.ph{cursor:pointer;list-style:none}summary.ph::-webkit-details-marker{display:none}details.of{gap:10px}details.of[open]>summary{margin-bottom:10px}.elg{margin-top:10px}.err:empty{display:none}.err{color:#b42318}
 .der{background:#eef3fd;color:#0A1A45;border-radius:12px;padding:10px 14px;font-size:15px}
@@ -142,12 +146,16 @@ summary.ph{cursor:pointer;list-style:none}summary.ph::-webkit-details-marker{dis
         <button class="btn" id="go" type="button">Enviar</button>
       </div>
       <div class="files">
-        <label class="addf"><input type="file" id="fin" accept="image/*,video/*" multiple><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="2"/></svg>Sumar fotos o videos</label>
+        <div class="addfs">
+        <label class="addf"><input type="file" id="fcam" accept="image/*" capture="environment">📷 Sacar foto</label>
+        <label class="addf"><input type="file" id="fvid" accept="video/*" capture="environment">🎥 Grabar video</label>
+        <label class="addf"><input type="file" id="fin" accept="image/*,video/*" multiple><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="2"/></svg>Elegir de la galería</label>
+        </div>
         <div class="thumbs" id="thumbs"></div>
         <p class="note" id="fnote">Opcional. Ayudan al profesional a entender el trabajo. Hasta 8 archivos, 50 MB cada uno. No subas fotos con teléfonos, direcciones ni otros datos personales.</p>
       </div>
       <div class="msgs" id="msgs" aria-live="polite"></div>
-      <button type="button" class="lnk" id="nuevo" hidden>Borrar todo y empezar un pedido nuevo</button>
+      <button type="button" class="borrar" id="nuevo" hidden>✕ Borrar todo y empezar un pedido nuevo</button>
     </section>
     <aside class="ticket" id="ticket" aria-label="Orden de trabajo">
       <h3>Orden de trabajo <span id="tnum">N.º —</span></h3>
@@ -288,10 +296,13 @@ const SECT={
 const STOP={
  gas:"<b>Si hay olor a gas, primero tu seguridad.</b>No prendas luces ni artefactos, abrí ventanas, cerrá la llave de paso y salí. Llamá a tu distribuidora de gas o al 911. Cuando esté controlado, pedí un gasista matriculado desde acá.",
  med:"<b>Llamá ya al 107 o al 911.</b>El 107 es el SAME, emergencias médicas de la Ciudad de Buenos Aires; el 911 funciona en todo el país. Esta plataforma no reemplaza la atención de emergencia.",
- fuego:"<b>Si hay humo o fuego, salí del lugar.</b>Llamá a los bomberos al 100 o al 911. Si podés hacerlo sin riesgo, bajá la térmica general. Cuando esté controlado, pedí un electricista desde acá."
+ fuego:"<b>Si hay humo o fuego, salí del lugar.</b>Llamá a los bomberos al 100 o al 911. Si podés hacerlo sin riesgo, bajá la térmica general. Cuando esté controlado, pedí un electricista desde acá.",
+ psi:"<b>No estás solo ni sola. Hablá ahora con alguien.</b>Llamá al 135 (gratis desde CABA y GBA) o al 0800-999-0091, la línea nacional de salud mental, que atiende las 24 horas. Si hay riesgo inmediato, llamá al 911. Cuando estés acompañado, podés pedir un psicólogo desde acá."
 };
+const AVISO_PSI="Si estás atravesando una crisis o pensás en hacerte daño, no esperes un turno: llamá al 135 (gratis desde CABA y GBA) o al 0800-999-0091, las 24 horas. Si hay riesgo inmediato, llamá al 911.";
 const R=[
  {s:"emer",n:"Olor a gas",t:"es",stop:"gas",k:/olor a gas|huele a gas|p[eé]rdida de gas|fuga de gas|escape de gas/i},
+ {s:"emer",n:"Crisis de salud mental",t:"es",stop:"psi",k:/suicid|matarme|quitarme la vida|no quiero (seguir )?vivir|hacerme da[nñ]o|lastimarme|autolesi|cortarme/i},
  {s:"emer",n:"Emergencia médica",t:"es",stop:"med",k:/no respira|desmay|inconsciente|infarto|convuls|sangra mucho|hemorragia|accidente/i},
  {s:"emer",n:"Inundación o caño roto",t:"ne",urg:1,d:"Caños reventados y pérdidas grandes, de guardia.",k:/se inund|inundaci|ca[nñ]o roto|revent|sale mucha agua|chorro de agua/i,
   qs:[["¿Pudiste cerrar la llave de paso?",[["Sí",1.5],["No",1.5],["No sé dónde está",2]]]]},
@@ -301,11 +312,11 @@ const R=[
   qs:[["¿Qué cerradura es?",[["Común",1],["De seguridad o multipunto",2]]]]},
  {s:"tras",n:"Mudanza",t:"cot",d:"Mudanzas completas con camión y personal.",k:/mudanza|mudarme|mudar/i,
   qs:[["¿De qué tamaño es la mudanza?",[["Monoambiente",0],["2 o 3 ambientes",0],["Casa grande",0]]],["¿Hay escaleras sin ascensor?",[["No",0],["Sí",0]]]]},
- {s:"tras",n:"Traslado de mascotas",t:"cot",d:"Al veterinario, a la peluquería o de viaje.",k:/llevar (a )?mi (perro|gato|mascota)|traslado de (mi )?mascota/i,
+ {s:"masc",n:"Traslado de mascotas",t:"cot",d:"Al veterinario, a la peluquería o de viaje.",k:/(llevar|trasladar|traslado de) (a )?(mi |el |la )?(perro|perra|gato|gata|mascota)|traslado de (mi )?mascota/i,
   qs:[["¿Adónde hay que llevarla?",[["Al veterinario",0],["A la peluquería",0],["A otra casa o ciudad",0]]]]},
  {s:"tras",n:"Flete",t:"cot",d:"Muebles, electrodomésticos y materiales.",k:/flete|fletero|trasladar (un|una|unos|unas)|llevar (un|una|unos|unas) (mueble|heladera|cama|sill|mesa|lavarropas|caja)/i,
   qs:[["¿Qué hay que llevar?",[["Un mueble o electrodoméstico",0],["Varias cosas",0],["Materiales de obra",0]]],["¿A qué distancia?",[["Mismo barrio",0],["Dentro de CABA o GBA",0],["Más lejos",0]]]]},
- {s:"tras",n:"Traslado de personas",t:"cot",d:"Turnos médicos, aeropuertos y movilidad reducida.",k:/traslado|llevar a (mi|una|un) |remis|turno m[eé]dico|aeropuerto|terminal de [oó]mnibus|silla de ruedas/i,
+ {s:"tras",n:"Traslado de personas",t:"cot",d:"Turnos médicos, aeropuertos y movilidad reducida.",k:/traslado(?! de (mi |el |la )?(perr|gat|mascota))|llevar a (mi|una|un) (?!(perr|gat|mascota))|remis|turno m[eé]dico|aeropuerto|terminal de [oó]mnibus|silla de ruedas/i,
   qs:[["¿Qué tipo de traslado?",[["A un turno médico",0],["Aeropuerto o terminal",0],["Persona con movilidad reducida",0]]]]},
  {s:"masc",n:"Paseo de perros",t:"cot",d:"Paseos diarios o por semana.",k:/pase(o|ar|ador)|sacar a pasear/i,
   qs:[["¿Con qué frecuencia?",[["Un paseo",0],["Varios por semana",0],["Todos los días",0]]]]},
@@ -319,8 +330,10 @@ const R=[
   qs:[["¿Qué necesitás?",[["Inyección",1],["Curación",1],["Control de presión o glucemia",1]]],["¿Tenés indicación médica?",[["Sí",0],["No",0]]]]},
  {s:"pers",n:"Cuidado y acompañamiento",t:"ne",d:"Acompañantes por horas, de día o de noche.",k:/cuidad|acompa[nñ]|adulto mayor|anciano|abuel/i,
   qs:[["¿Por cuántas horas?",[["4 horas",4],["8 horas",8],["Noche completa",10]]],["¿Quién necesita el cuidado?",[["Adulto mayor",0],["Persona con movilidad reducida",0],["Niño o niña",0]]]]},
- {s:"pers",n:"Peluquería y estética",t:"cot",d:"Corte, manicuría y masajes a domicilio.",k:/peluquer|corte de pelo|manicur|depila|maquilla|est[eé]tica|masaje/i,
-  qs:[["¿Qué servicio?",[["Peluquería",0],["Manicuría",0],["Depilación",0],["Masajes",0]]]]},
+ {s:"pers",n:"Asistencia psicológica",t:"cot",aviso:"psi",d:"Psicólogos con matrícula, presencial o en línea.",k:/psic[oó]log|psicoterap|terapia|ansiedad|angustia|depresi|ataque de p[aá]nico|salud mental/i,
+  qs:[["¿Para quién es?",[["Para mí",0],["Para un familiar adulto",0],["Para un niño, niña o adolescente",0]]],["¿Cómo lo preferís?",[["Presencial",0],["En línea",0],["Me da igual",0]]]]},
+ {s:"pers",n:"Acompañante terapéutico",t:"cot",d:"Acompañamiento terapéutico con indicación profesional.",k:/acompa[nñ]ante terap|acompa[nñ]amiento terap/i,
+  qs:[["¿Para quién es?",[["Niño, niña o adolescente",0],["Adulto",0],["Adulto mayor",0]]],["¿Cuántas horas por semana?",[["Hasta 6 horas",0],["Entre 6 y 20 horas",0],["Más de 20 horas",0]]],["¿Tiene indicación de un profesional tratante?",[["Sí",0],["No, todavía no",0]]]]},
  {s:"hogar",n:"Plomería",t:"ne",d:"Pérdidas, canillas, inodoros y destapaciones.",k:/agua|p[eé]rdida|canilla|grifer|inodoro|mochila|pileta|ca[nñ]er|destap|bidet|ducha|llave de paso/i,
   qs:[["¿Qué está pasando?",[["Pérdida de agua",1.5],["Canilla o grifería",1.5],["Inodoro o mochila",1.5],["Destapación",1.5],["Instalación nueva",2]]],["¿La cañería se ve?",[["A la vista",0],["Dentro de la pared",1.5],["No sé",.5]]]]},
  {s:"hogar",n:"Tanques de agua",t:"ne",d:"Cambio, instalación y limpieza de tanques de agua.",k:/(?<!termo)tanque|flotante|bomba (de agua|presurizadora)/i,
@@ -345,8 +358,20 @@ const R=[
   qs:[["¿Qué necesitás?",[["Cambiar una cerradura",1],["Instalar cerradura de seguridad",2],["Arreglar una traba",1]]]]},
  {s:"hogar",n:"Carpintería",t:"ne",d:"Puertas, ventanas, persianas y muebles.",k:/carpinter|puerta|ventana|placard|bisagra|madera|persiana|perciana/i,
   qs:[["¿Qué necesitás?",[["Ajustar una puerta o ventana",1],["Arreglar una persiana",1.5],["Un mueble a medida",0,"V"]]]]},
- {s:"hogar",n:"Limpieza",t:"ne",d:"Limpieza general, de vidrios y final de obra.",k:/limpi(ar|eza)|final de obra/i,
-  qs:[["¿Qué tipo de limpieza?",[["General",3],["Vidrios",2],["Final de obra",6]]],["¿Qué tamaño tiene el lugar?",[["Hasta 2 ambientes",0],["3 o 4 ambientes",2],["Más grande",4]]]]},
+ {s:"hogar",n:"Limpieza",t:"ne",d:"General, vidrios, tapizados, tanques, fin de obra y cloacas.",k:/limpi(ar|eza)|final de obra|fin de obra|tapizad|sill[oó]n|alfombra|colch[oó]n|cloaca|c[aá]mara s[eé]ptica|pozo ciego|desagote/i,
+  qs:[["¿Qué tipo de limpieza?",[["General",3],["Vidrios",2],["Tapizados, alfombras o colchones",2.5],["Tanque de agua",2.5],["Fin de obra",6],["Cloacas, cámaras o pozo",0,"C"]]],["¿Qué tamaño tiene el trabajo?",[["Chico: hasta 2 ambientes o un mueble",0],["Mediano: 3 o 4 ambientes o varios muebles",2],["Grande",4]]]]},
+ {s:"hogar",n:"Servicio doméstico",t:"cot",d:"Tareas de la casa, con o sin cuidado de niños o adultos.",k:/dom[eé]stic|empleada|mucama|ni[nñ]era|tareas de la casa|limpieza semanal|cuidado de (los |mis )?(chicos|ni[nñ]os|hijos)/i,
+  qs:[["¿Qué necesitás?",[["Tareas de la casa",0],["Con cuidado de niños",0],["Con cuidado de adultos",0]]],["¿Con qué frecuencia?",[["Por horas, un día",0],["Algunos días por semana",0],["Todos los días",0]]]]},
+ {s:"hogar",n:"Automatización",t:"es",esp:1,d:"Portones, accesos y luminarias automáticas.",k:/automatiz|port[oó]n|motor (del?|para el) port|portero el[eé]ctrico|videoportero|control de acceso|cerradura el[eé]ctrica|dom[oó]tic|sensor de movimiento|luces autom/i,
+  qs:[["¿Qué hay que automatizar?",[["Portón (motor, ajuste o controles)",3],["Accesos (portero, videoportero, cerradura eléctrica)",2],["Luminarias (sensores, temporizadores, domótica)",2]]],["¿Es reparación o instalación nueva?",[["Reparación o ajuste",0],["Instalación nueva",2],["No sé",0,"V"]]]]},
+ {s:"hogar",n:"Alarmas",t:"es",esp:1,d:"Alarmas y cámaras: instalación, service y monitoreo.",k:/alarma|c[aá]maras? de (seguridad|vigilancia)|cctv|monitoreo/i,
+  qs:[["¿Qué necesitás?",[["Instalar una alarma",4],["Instalar cámaras",3],["Revisar o reparar el sistema",1.5]]],["¿Cuántos ambientes o cámaras?",[["Hasta 3",0],["Entre 4 y 8",2],["Más de 8",0,"V"]]]]},
+ {s:"hogar",n:"Impermeabilizaciones",t:"ne",esp:1,d:"Terrazas, muros, tanques y humedad de cimientos.",k:/impermeab|hidr[oó]fug|membrana l[ií]quida|filtraci/i,
+  qs:[["¿Qué hay que impermeabilizar?",[["Terraza o techo plano",6],["Pared o muro exterior",5],["Humedad de cimientos",0,"V"]]],["¿Qué superficie tiene?",[["Hasta 20 m²",0],["De 20 a 50 m²",4],["Más de 50 m²",0,"V"]]]]},
+ {s:"hogar",n:"Calefacción y refrigeración central",t:"es",esp:1,d:"Calderas, radiadores, losa radiante y aire central.",k:/calefacci[oó]n central|caldera|radiador|losa radiante|piso radiante|aire (acondicionado )?central|equipo central|fan ?coil/i,
+  qs:[["¿Qué necesitás?",[["Service o revisión",2],["Reparación",0,"V"],["Instalación nueva",0,"C"]]],["¿Qué sistema es?",[["Caldera y radiadores",0],["Losa o piso radiante",0],["Aire acondicionado central",0]]]]},
+ {s:"hogar",n:"Construcciones",t:"cot",esp:1,d:"Ampliaciones, remodelaciones y obras nuevas.",k:/constru(ir|cci[oó]n)|ampliaci|ampliar|obra nueva|remodel|refacci[oó]n (completa|integral)|edificar|quincho/i,
+  qs:[["¿Qué obra es?",[["Ampliación (un ambiente, quincho)",0],["Remodelación completa (baño, cocina)",0],["Obra nueva",0]]],["¿Tenés planos?",[["Sí",0],["No",0],["Necesito que me los hagan",0]]]]},
  {s:"hogar",n:"Jardinería",t:"ne",d:"Corte de pasto, poda y mantenimiento.",k:/jard[ií]n|pasto|c[eé]sped|poda|[aá]rbol|plantas|parque/i,
   qs:[["¿Qué necesitás?",[["Cortar el pasto",2],["Poda",3],["Mantenimiento general",3]]],["¿Qué tamaño tiene?",[["Chico",0],["Mediano",1],["Grande",3]]]]}
 ];
@@ -365,12 +390,12 @@ $("groups").innerHTML=Object.entries(SECT).map(([id,S])=>`<div class="grp"><h3>$
 let st={},files=[],chosen=null;const COB={};
 function setSect(s){document.querySelectorAll(".sect").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));$("plabel").textContent=s?SECT[s].q:"¿Qué necesitás resolver?"}
 function hours(){if(!st.r||st.vis)return 1;let h=0;(st.r.qs||[]).forEach((q,i)=>{const o=st.a[i]!=null&&q[1][st.a[i]];if(o)h+=o[1]||0});return Math.max(1,h)}
-function price(){return st.r.t==="cot"||st.otro?null:Math.round(hours()*RATE[st.r.t]/500)*500}
+function price(){return st.r.t==="cot"||st.otro||st.cot?null:Math.round(hours()*RATE[st.r.t]/500)*500}
 function ticket(){
   const r=st.r;const rows=[["Grupo",r?SECT[r.s].n:st.sec?SECT[st.sec].n:""],["Servicio",r?(st.vis?"Visita de diagnóstico · "+r.n:r.n):""],["Pedido",st.txt||""]];
   if(r&&r.qs)r.qs.forEach((q,i)=>{if(st.a[i]!=null)rows.push([q[0].replace(/^¿|\?$/g,""),q[1][st.a[i]]?q[1][st.a[i]][0]:"Otro / ninguno de estos"])});
   rows.push(["Para cuándo",st.cu||""],["Zona",st.zo||""],["Adjuntos",files.length?files.filter(f=>f.v).length+" video(s), "+files.filter(f=>!f.v).length+" foto(s)":"Sin adjuntos"]);
-  if(r&&r.t!=="cot"&&!st.otro)rows.push(["Horas estimadas",st.done?String(hours()).replace(".",",")+" h":""]);
+  if(r&&r.t!=="cot"&&!st.otro&&!st.cot)rows.push(["Horas estimadas",st.done?String(hours()).replace(".",",")+" h":""]);
   rows.push(["Estado",st.fin?"Pagado · datos compartidos":st.paid?"Pagado · falta tu dirección":st.sel!=null?"Profesional elegido":st.pub?"Enviado a profesionales":st.done?"Listo para enviar":""]);
   $("tdl").innerHTML=rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
   const p=st.done&&r?(st.sel!=null&&st.pros?st.pros[st.sel].q:price()):undefined;
@@ -408,6 +433,7 @@ function render(){
   m.append(dv);
   if(st.chg){const ol=R.filter(x=>x.s===r.s&&x!==r&&!x.stop);m.append(chips("Elegí el profesional que necesitás:",ol.map(x=>x.n).concat(["Otro grupo de servicios"]),null,i=>{if(i<ol.length)pick(ol[i]);else{st.r=null;st.sec=null;st.chg=false;render()}}));return}
   const qs=r.qs||[];
+  if(r.aviso==="psi")m.append(box("alert",AVISO_PSI));
   for(let i=0;i<qs.length;i++){
     const q=qs[i];
     const opts=i===0&&r.t!=="cot"?q[1].concat([["Otro / ninguno de estos",0,"O"]]):q[1];
@@ -415,10 +441,11 @@ function render(){
     if(st.a[i]==null)return;
     const fl=opts[st.a[i]][2];
     if(fl&&STOP[fl]){m.append(box("alert",STOP[fl]));return}
-    if(fl==="O"||fl==="V")break;
+    if(fl==="O"||fl==="V"||fl==="C")break;
   }
   st.otro=qs.length>0&&r.t!=="cot"&&st.a[0]===qs[0][1].length;
-  st.vis=!st.otro&&qs.some((q,i)=>st.a[i]!=null&&q[1][st.a[i]]&&q[1][st.a[i]][2]==="V");
+  st.cot=qs.some((q,i)=>st.a[i]!=null&&q[1][st.a[i]]&&q[1][st.a[i]][2]==="C");
+  st.vis=!st.otro&&!st.cot&&qs.some((q,i)=>st.a[i]!=null&&q[1][st.a[i]]&&q[1][st.a[i]][2]==="V");
   if(r.urg){st.cu="Ahora, de guardia"}else{
     m.append(chips("¿Para cuándo lo necesitás?",CUANDO,CUANDO.indexOf(st.cu),v=>{st.cu=CUANDO[v];st.done=false;render()}));
     if(!st.cu)return;
@@ -552,12 +579,24 @@ function limpiar(){
 const TIT=document.title;
 let actx=null;document.addEventListener("pointerdown",()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(_){}},{once:true});
 function sonar(){try{if(!actx)return;[0,.25].forEach((t,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=i?1175:880;g.gain.setValueAtTime(.0001,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.3,actx.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+t+.22);o.connect(g).connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.25)})}catch(_){}try{navigator.vibrate&&navigator.vibrate(200)}catch(_){}}
+const SOP={mot:null,t:""};
+function soporteHtml(d){
+  const e=d.estado,mots=e==="cancelado"?["Otra consulta"]:["recibido","buscando"].includes(e)?["No recibí ofertas","Quiero cancelar","Otra consulta"]:e==="terminado"?["Servicio incompleto","Otra consulta"]:["No vino el profesional","Servicio incompleto","Quiero cancelar","Otra consulta"];
+  const th=(d.soporte||[]).map(x=>`<p class="${x.autor==="cli"?"mc":"ma"}"><small>${x.autor==="cli"?"Vos":"Central de Servicios"} · ${new Date(x.creado).toLocaleString("es-AR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small>${x.motivo&&x.texto!==x.motivo?`<b>${esc(x.motivo)}.</b> `:""}${esc(x.texto)}</p>`).join("");
+  const pend=(d.soporte||[]).length&&d.soporte[d.soporte.length-1].autor==="cli";
+  return `<section class="sop"><h3>¿Necesitás ayuda? Escribile a Central de Servicios</h3>
+    ${th?`<div class="pm">${th}</div>`:""}${pend?`<p class="note">Recibimos tu mensaje. Te respondemos por acá lo antes posible.</p>`:""}
+    <form id="sopf"><div class="chips" role="group" aria-label="Motivo">${mots.map(x=>`<button type="button" class="chip" data-mot="${esc(x)}" aria-pressed="${SOP.mot===x}">${esc(x)}</button>`).join("")}</div>
+    <textarea name="t" rows="2" maxlength="800" placeholder="Contanos qué pasó (opcional)" style="width:100%;margin-top:8px">${esc(SOP.t)}</textarea>
+    <button class="btn" type="submit" style="margin-top:8px">Enviar a Central</button><p class="note err" id="soperr"></p></form></section>`;
+}
 async function seguir(token,aviso){
   segTok=token;clearTimeout(segT);
   let d=null;try{const r=await fetch("/api/pedidos/"+token);if(r.ok)d=await r.json()}catch(_){}
   if(segTok!==token)return;
   const m=$("msgs");
   if(!d){m.innerHTML=`<div class="alert"><b>No encontramos ese pedido.</b>Revisá que el link esté completo.</div>`;return}
+  const ae=document.activeElement;if(ae&&m.contains(ae)&&ae.name==="t"&&ae.closest("#sopf")&&ae.value){segT=setTimeout(()=>seguir(token),30000);return}
   const abiertos=[...m.querySelectorAll("details.of[open]")].map(x=>x.dataset.id),borr={};m.querySelectorAll(".pf input").forEach(i=>{if(i.value)borr[i.dataset.of]=i.value});
   $("prob").value=d.texto;$("tnum").textContent="N.º "+d.num;
   const rows=[["Grupo",d.grupo],["Servicio",d.servicio],["Pedido",d.texto]].concat(d.respuestas.map(x=>[String(x[0]).replace(/^¿|\?$/g,""),x[1]]),[["Para cuándo",d.cuando],["Zona",d.zona],["Adjuntos",d.adjuntos.length?d.adjuntos.length+" archivo(s)":"Sin adjuntos"],["Estado",EST[d.estado]||d.estado]]);
@@ -576,18 +615,27 @@ async function seguir(token,aviso){
    `<div class="acc">${abierto?`<button type="button" class="btn ghost" id="cnc">Cancelar pedido</button>`:""}<button type="button" class="btn ghost" id="otro2">Hacer otro pedido</button></div><p class="note err" id="cncerr"></p>`+
    (d.estado==="cancelado"?`<div class="alert">Este pedido está cancelado. Los profesionales ya no lo ven.</div>`:`<ol class="tl">${ks.map((k,i)=>`<li class="${i<idx?"ok":i===idx?"now":""}">${EST[k]}</li>`).join("")}</ol>`)+
    (d.nota?`<div class="q"><p>Mensaje de Central de Servicios:</p>${esc(d.nota)}</div>`:"")+
+   soporteHtml(d)+
    (d.adjuntos.length?`<div class="thumbs">${d.adjuntos.map((a,i)=>`<div class="th">${a.type.startsWith("video/")?`<video src="/api/adjuntos/${token}/${a.fid}" muted playsinline preload="metadata"></video><span>Video</span>`:`<img src="/api/adjuntos/${token}/${a.fid}" alt="Adjunto ${i+1}">`}</div>`).join("")}</div>`:"")+
    (d.estado==="terminado"&&d.elegido?(d.resena?`<div class="der">Calificaste el trabajo con <span class="pst">${"★".repeat(d.resena.estrellas)}</span>${d.resena.texto?`: “${esc(d.resena.texto)}”`:""}. ¡Gracias!</div>`
      :`<form class="cal" id="cal"><h3 style="margin:0">¿Cómo fue el trabajo?</h3><p class="note" style="margin:4px 0 10px">Tu calificación aparece en la ficha del profesional y ayuda a otros clientes a elegir.</p>
        <div class="stars" role="radiogroup" aria-label="Calificación">${[1,2,3,4,5].map(i=>`<button type="button" role="radio" aria-checked="false" data-e="${i}" aria-label="${i} ${i===1?"estrella":"estrellas"}">★</button>`).join("")}</div>
        <textarea name="t" maxlength="800" rows="3" placeholder="Contá cómo te fue (opcional)" style="width:100%;margin-top:10px"></textarea>
        <button class="btn" type="submit" style="margin-top:10px">Enviar calificación</button><p class="note err" id="calerr"></p></form>`):"")+
-   (ofs.length?`<div class="der">${d.elegido?"Elegiste a tu profesional. El pago y el intercambio de datos se habilitan en la próxima etapa.":ofs.length===1?"Un profesional respondió tu pedido. Podés escribirle antes de elegir.":ofs.length+" profesionales respondieron tu pedido. Compará y elegí el que más te convenga."}</div>`+ofs.map(o=>`<details class="of pro${o.elegida?" sel":""}" data-id="${o.id}" ${abiertos.includes(String(o.id))||o.elegida||ofs.length===1?"open":""}><summary class="ph">${o.foto?`<img class="pav" src="/api/ficha/${esc(o.codigo)}/${esc(o.foto)}" alt="">`:`<span class="pav" aria-hidden="true">${esc(o.nombre[0])}</span>`}<span class="pn"><b>${esc(o.nombre)}</b><span>${o.n_resenas?`<span class="pst">★ ${o.promedio.toLocaleString("es-AR",{minimumFractionDigits:1})}</span> (${o.n_resenas}) · `:""}${o.dni?"Identidad verificada · ":""}${o.matriculado?"Matrícula · ":""}${o.trabajos?o.trabajos+" trabajos terminados":"Nuevo en la plataforma"}</span></span><b class="pq">${o.monto==null?"Sin valor todavía":money(o.monto)}</b></summary><a class="vf" href="/profesional.html?c=${esc(o.codigo)}&amp;p=${token}">Ver ficha de ${esc(o.nombre.split(" ")[0])}: fotos, verificaciones y reseñas →</a><div class="pm">${o.mensajes.map(x=>x.autor==="sis"?`<p class="ms">${esc(o.nombre)}: ${esc(x.texto.replace(/^Nuevo valor/,"cambió su valor a").replace(": $"," $"))}</p>`:`<p class="${x.autor==="cli"?"mc":"mp"}"><small>${x.autor==="cli"?"Vos":esc(o.nombre)}</small>${esc(x.texto)}</p>`).join("")||`<p class="mp"><small>${esc(o.nombre)}</small>Acepto tu pedido por ${money(o.monto)}.</p>`}</div>${cerrado?"":`<form class="pf" data-of="${o.id}"><input data-of="${o.id}" aria-label="Mensaje para ${esc(o.nombre)}" placeholder="Escribile una consulta" maxlength="600" value="${esc(borr[o.id]||"")}"><button type="submit" class="chip">Enviar</button></form><p class="note err" data-of="${o.id}"></p>${o.monto==null?`<p class="note">Cuando ${esc(o.nombre)} te pase su valor, vas a poder elegirlo.</p>`:`<button type="button" class="btn elg" data-of="${o.id}">Elegir a ${esc(o.nombre)} por ${money(o.monto)}</button>`}`}</details>`).join(""):d.estado==="cancelado"?"":d.cobertura===0?`<div class="aviso-cob"><b>Todavía no hay profesionales de ${esc(d.servicio)} en ${esc(d.zona)}.</b> Tu pedido quedó guardado (enviado ${hace}) y se lo vamos a mostrar a los profesionales apenas se sumen. Si no podés esperar, cancelalo con el botón de arriba.</div>`:`<div class="q"><p>Enviamos tu pedido ${hace} a ${d.cobertura===1?"1 profesional":d.cobertura+" profesionales"} de ${esc(d.zona)}. Cuando respondan, vas a verlos acá con su ${d.precio==null?"presupuesto":"confirmación"} y vas a poder escribirles. Tus datos personales no se comparten hasta que confirmes y pagues.</p></div>`)+
+   (ofs.length?`<div class="der">${d.elegido?"Elegiste a tu profesional. El pago y el intercambio de datos se habilitan en la próxima etapa.":ofs.length===1?"Un profesional respondió tu pedido. Podés escribirle antes de elegir.":ofs.length+" profesionales respondieron tu pedido. Compará y elegí el que más te convenga."}</div>`+ofs.map(o=>`<details class="of pro${o.elegida?" sel":""}" data-id="${o.id}" ${abiertos.includes(String(o.id))||o.elegida||ofs.length===1?"open":""}><summary class="ph">${o.foto?`<img class="pav" src="/api/ficha/${esc(o.codigo)}/${esc(o.foto)}" alt="">`:`<span class="pav" aria-hidden="true">${esc(o.nombre[0])}</span>`}<span class="pn"><b>${esc(o.nombre)}</b><span>${o.n_resenas?`<span class="pst">★ ${o.promedio.toLocaleString("es-AR",{minimumFractionDigits:1})}</span> (${o.n_resenas}) · `:""}${o.dni?"Identidad verificada · ":""}${o.matriculado?"Matrícula · ":""}${o.trabajos?o.trabajos+" trabajos terminados":"Nuevo en la plataforma"}</span></span><b class="pq">${o.monto==null?"Sin valor todavía":money(o.monto)}</b></summary><a class="vf" href="/profesional.html?c=${esc(o.codigo)}&amp;p=${token}">Ver ficha de ${esc(o.nombre.split(" ")[0])}: fotos, verificaciones y reseñas →</a><div class="pm">${o.mensajes.map(x=>x.autor==="sis"?`<p class="ms">${/^Nuevo valor/.test(x.texto)?esc(o.nombre)+" "+esc(x.texto.replace(/^Nuevo valor: /,"cambió su valor a ")):esc(x.texto.replace(/^El cliente te eligió\. Coordinen/,"Elegiste a "+o.nombre+(o.nombre.endsWith(".")?"":".")+" Coordinen"))}</p>`:x.autor==="adm"?`<p class="ma"><small>Central de Servicios</small>${esc(x.texto)}</p>`:`<p class="${x.autor==="cli"?"mc":"mp"}"><small>${x.autor==="cli"?"Vos":esc(o.nombre)}</small>${esc(x.texto)}</p>`).join("")||`<p class="mp"><small>${esc(o.nombre)}</small>Acepto tu pedido por ${money(o.monto)}.</p>`}</div>${o.retirada?`<p class="note"><b>${esc(o.nombre)} ya no está disponible para este pedido.</b></p>`:""}${d.estado==="cancelado"||o.retirada||!(abierto||o.elegida)||d.estado==="terminado"?"":`<form class="pf" data-of="${o.id}"><input data-of="${o.id}" aria-label="Mensaje para ${esc(o.nombre)}" placeholder="Escribile una consulta" maxlength="600" value="${esc(borr[o.id]||"")}"><button type="submit" class="chip">Enviar</button></form><p class="note err" data-of="${o.id}"></p>${!abierto?"":o.monto==null?`<p class="note">Cuando ${esc(o.nombre)} te pase su valor, vas a poder elegirlo.</p>`:`<button type="button" class="btn elg" data-of="${o.id}">Elegir a ${esc(o.nombre)} por ${money(o.monto)}</button>`}`}</details>`).join(""):d.estado==="cancelado"?"":d.cobertura===0?`<div class="aviso-cob"><b>Todavía no hay profesionales de ${esc(d.servicio)} en ${esc(d.zona)}.</b> Tu pedido quedó guardado (enviado ${hace}) y se lo vamos a mostrar a los profesionales apenas se sumen. Si no podés esperar, cancelalo con el botón de arriba.</div>`:`<div class="q"><p>Enviamos tu pedido ${hace} a ${d.cobertura===1?"1 profesional":d.cobertura+" profesionales"} de ${esc(d.zona)}. Cuando respondan, vas a verlos acá con su ${d.precio==null?"presupuesto":"confirmación"} y vas a poder escribirles. Tus datos personales no se comparten hasta que confirmes y pagues.</p></div>`)+
    (["terminado","cancelado"].includes(d.estado)?"":`<p class="note">Esta página se actualiza sola cada 30 segundos y suena cuando un profesional te responde. Si hacés otro pedido, este sigue activo y lo volvés a ver con el link de arriba.</p>`);
-  const sig=ofs.map(o=>o.id+":"+o.monto+":"+o.mensajes.filter(x=>x.autor!=="cli").length).join("|");
+  const sig=ofs.map(o=>o.id+":"+o.monto+":"+o.mensajes.filter(x=>x.autor!=="cli").length).join("|")+"|s"+(d.soporte||[]).filter(x=>x.autor==="adm").length+"|"+d.estado;
   if(prevSig!==null&&sig!==prevSig){sonar();if(document.visibilityState==="hidden")document.title="(•) Te respondieron · "+TIT}
   prevSig=sig;
   $("otro2").addEventListener("click",limpiar);
+  const sf=$("sopf");if(sf){
+    sf.querySelectorAll("[data-mot]").forEach(b=>b.addEventListener("click",()=>{SOP.mot=SOP.mot===b.dataset.mot?null:b.dataset.mot;sf.querySelectorAll("[data-mot]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.mot===SOP.mot))}));
+    sf.elements.t.addEventListener("input",()=>{SOP.t=sf.elements.t.value});
+    sf.addEventListener("submit",async e=>{e.preventDefault();const er=$("soperr");er.textContent="";const t=sf.elements.t.value.trim();
+      if(!SOP.mot&&!t){er.textContent="Elegí un motivo o escribí tu consulta.";return}
+      const b=sf.querySelector("button[type=submit]");b.disabled=true;
+      const r=await fetch(`/api/pedidos/${token}/soporte`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({motivo:SOP.mot,texto:t})}).catch(()=>null);
+      if(r&&r.ok){SOP.mot=null;SOP.t="";seguir(token)}else{b.disabled=false;const x=r?await r.json().catch(()=>({})):{};er.textContent=x.error||"No se pudo enviar. Probá de nuevo."}})}
   const cal=$("cal");if(cal){let est=0;const bs=[...cal.querySelectorAll(".stars button")];
     bs.forEach(b=>b.addEventListener("click",()=>{est=+b.dataset.e;bs.forEach(x=>{x.classList.toggle("on",+x.dataset.e<=est);x.setAttribute("aria-checked",+x.dataset.e===est)})}));
     cal.addEventListener("submit",async e=>{e.preventDefault();const er=$("calerr");er.textContent="";if(!est){er.textContent="Elegí de 1 a 5 estrellas.";return}
@@ -623,7 +671,7 @@ async function start(ai){
     if(st.txt!==txt||st.r)return;
   }
   if(res&&Array.isArray(res.servicios)){
-    if(res.emergencia==="gas"||res.emergencia==="med"){pick(R.find(x=>x.stop===res.emergencia));return}
+    if(res.emergencia==="gas"||res.emergencia==="med"||res.emergencia==="psi"){pick(R.find(x=>x.stop===res.emergencia));return}
     if(res.emergencia==="fuego"){pick(R.find(x=>x.n==="Sin luz o chispas"));st.a=[0];render();return}
     const list=res.servicios.map(n=>R.find(x=>x.n===n)).filter(Boolean);
     if(list.length===1){pick(list[0]);return}
@@ -642,7 +690,7 @@ function drawFiles(){
   $("thumbs").innerHTML=files.map((f,i)=>`<div class="th">${f.v?`<video src="${f.u}" muted playsinline></video><span>Video</span>`:`<img src="${f.u}" alt="Foto adjunta ${i+1}">`}<button type="button" data-i="${i}" aria-label="Quitar adjunto ${i+1}">×</button></div>`).join("");
   $("thumbs").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{const f=files.splice(+b.dataset.i,1)[0];URL.revokeObjectURL(f.u);drawFiles();render()}));
 }
-$("fin").addEventListener("change",e=>{
+["fin","fcam","fvid"].forEach(id=>$(id).addEventListener("change",e=>{
   let skipped=0;
   for(const f of e.target.files){
     if(files.length>=8||f.size>50*1024*1024||!/^(image|video)\//.test(f.type)){skipped++;continue}
@@ -651,7 +699,7 @@ $("fin").addEventListener("change",e=>{
   e.target.value="";
   $("fnote").textContent=skipped?`No se sumaron ${skipped} archivo(s): solo fotos o videos, hasta 8 archivos de 50 MB.`:"Opcional. Ayudan al profesional a entender el trabajo. Hasta 8 archivos, 50 MB cada uno. No subas fotos con teléfonos, direcciones ni otros datos personales.";
   drawFiles();render();
-});
+}));
 let restored=false;const ht=location.hash.match(/^#pedido-([a-f0-9]{32})$/);if(ht){restored=true;seguir(ht[1])}
 const hm=!restored&&location.hash.match(/^#pedido-(\d+)$/);
 if(hm){try{const o=JSON.parse(localStorage.getItem("cs-pedido-"+hm[1])||"null");if(o&&o.r>=0){o.r=R[o.r];st=o;restored=true;$("prob").value=st.txt||"";$("tnum").textContent="N.º "+st.num;setSect(st.sec);render();$("msgs").insertAdjacentHTML("afterbegin",`<div class="der"><b>Seguimiento del pedido N.º ${esc(st.num)}</b>: acá ves las respuestas de los profesionales y el estado de tu pedido.</div>`);setTimeout(()=>$("ticket").scrollIntoView({block:"start"}),50)}}catch(_){}}

@@ -49,7 +49,10 @@ legend{font-weight:700;padding:0 6px}
 .pm p small{display:block;font-size:12px;font-weight:700;opacity:.75;margin-bottom:2px}
 .pm .yo{background:#0A1A45;color:#fff;align-self:flex-end}.pm .el{background:light-dark(#e3ebfb,#22345c);border:1px solid var(--line);align-self:flex-start}
 .pm .sis{background:#fff4e5;color:#7a3a00;align-self:center;font-size:14px;font-weight:600}
-.acts{display:flex;flex-wrap:wrap;gap:8px}.acts .btn{flex:1 1 auto}
+.acts{display:flex;flex-wrap:wrap;gap:8px}.acts.est{margin:10px 0 4px}
+.fil{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.chipf{min-height:40px;padding:0 14px;border-radius:20px;border:2px solid var(--line);background:var(--card);color:inherit;font:600 14px "Open Sans",sans-serif;cursor:pointer}.chipf[aria-pressed=true]{background:#0A1A45;border-color:#0A1A45;color:#fff}
+.pm .adm{background:light-dark(#fff1e3,#3d2511);color:light-dark(#5a2b00,#ffe1c2);border-left:4px solid #FF7A00;align-self:stretch;max-width:100%}
+.tag.o{background:#fff1e0;color:#8a3a00}.acts .btn{flex:1 1 auto}
 .cnt{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:#FF7A00;color:#0A1A45;font-size:13px;font-weight:800}
 .aviso{position:sticky;top:0;z-index:5;background:#FF7A00;color:#0A1A45;font-weight:700;padding:12px 16px;border-radius:12px;margin:0 0 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;animation:lat 1s ease-in-out 3}
 .aviso button{margin-left:auto;background:#0A1A45;color:#fff;border:0;border-radius:8px;min-height:40px;padding:0 14px;font-weight:700;cursor:pointer}
@@ -68,7 +71,7 @@ legend{font-weight:700;padding:0 6px}
 <main id="app"><p class="note">Cargando…</p></main>
 <script>
 {
-const CAT={"hogar":{"n":"Servicios para el hogar","r":["Plomería","Tanques de agua","Gas","Electricidad","Aire acondicionado","Instalaciones y armado","Electrodomésticos","Albañilería","Pintura","Techos","Cerrajería","Carpintería","Limpieza","Jardinería"]},"pers":{"n":"Servicios personales","r":["Enfermería","Cuidado y acompañamiento","Peluquería y estética"]},"masc":{"n":"Servicios para mascotas","r":["Paseo de perros","Cuidado y guardería","Baño y peluquería","Veterinaria a domicilio"]},"tras":{"n":"Servicios de traslados","r":["Mudanza","Traslado de mascotas","Flete","Traslado de personas"]},"emer":{"n":"Emergencias","r":["Inundación o caño roto","Sin luz o chispas","Cerrajería urgente"]}};
+const CAT={"hogar":{"n":"Servicios para el hogar","r":["Plomería","Tanques de agua","Gas","Electricidad","Aire acondicionado","Instalaciones y armado","Electrodomésticos","Albañilería","Pintura","Techos","Cerrajería","Carpintería","Limpieza","Servicio doméstico","Automatización","Alarmas","Impermeabilizaciones","Calefacción y refrigeración central","Construcciones","Jardinería"]},"pers":{"n":"Servicios personales","r":["Enfermería","Cuidado y acompañamiento","Asistencia psicológica","Acompañante terapéutico"]},"masc":{"n":"Servicios para mascotas","r":["Traslado de mascotas","Paseo de perros","Cuidado y guardería","Baño y peluquería","Veterinaria a domicilio"]},"tras":{"n":"Servicios de traslados","r":["Mudanza","Flete","Traslado de personas"]},"emer":{"n":"Emergencias","r":["Inundación o caño roto","Sin luz o chispas","Cerrajería urgente"]}};
 const ZONAS=["CABA","GBA Norte","GBA Oeste","GBA Sur"];
 const PRIV=/\d[\d\s.\-()]{6,}\d|@|wa\.me|whats?app|instagram|facebook|telegram|https?:\/\//i;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -228,7 +231,7 @@ async function misFotos(cont){
     cargarAdj(el)}
 }
 /* ---------- Avisos ---------- */
-let forzar=false,ctx=null,cache=null,pend=false,vistos=null,nuevos=new Set(),base=true;
+let filtroMias="todos",forzar=false,ctx=null,cache=null,pend=false,vistos=null,nuevos=new Set(),base=true;
 function sonar(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")ctx.resume();
   [0,.25,.5].forEach((t,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=i===2?1175:880;g.gain.setValueAtTime(.0001,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.35,ctx.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+t+.22);o.connect(g).connect(ctx.destination);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.25)})}catch(_){}
   try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(_){}}
@@ -254,7 +257,7 @@ async function vigilar(){
   try{
     const [ps,os]=await Promise.all([api("/api/pro/pedidos"),api("/api/pro/ofertas")]);
     if(yo!==seq)return;
-    const firma=o=>o.oferta_id+":"+o.mensajes.filter(m=>m.autor==="cli").length+":"+o.resultado;
+    const firma=o=>o.oferta_id+":"+o.mensajes.filter(m=>m.autor==="cli"||m.autor==="adm").length+":"+o.resultado;
     const ahora={p:new Set(ps.map(p=>p.id)),o:new Map(os.map(o=>[o.oferta_id,firma(o)]))};
     if(vistos&&!base){
       const np=ps.filter(p=>!vistos.p.has(p.id));np.forEach(p=>nuevos.add(p.id));
@@ -262,7 +265,7 @@ async function vigilar(){
       const eleg=cm.find(o=>o.resultado==="elegido"&&!String(vistos.o.get(o.oferta_id)).endsWith(":elegido"));
       if(eleg)avisar(`¡El cliente te eligió para el pedido N.º ${eleg.pedido.num}!`);
       else if(np.length)avisar(np.length===1?`Pedido nuevo: ${np[0].servicio||np[0].rubro} en ${np[0].zona}`:`${np.length} pedidos nuevos para vos`);
-      else if(cm.length)avisar(`Nuevo mensaje de un cliente (pedido N.º ${cm[0].pedido.num})`);
+      else if(cm.length){const ul=cm[0].mensajes.filter(m=>m.autor==="cli"||m.autor==="adm").pop();avisar(`Nuevo mensaje de ${ul&&ul.autor==="adm"?"Central de Servicios":"un cliente"} (pedido N.º ${cm[0].pedido.num})`)}
     }
     base=false;vistos=ahora;
     const cambio=JSON.stringify([ps,os])!==JSON.stringify(cache&&[cache.ps,cache.os]);
@@ -272,7 +275,7 @@ async function vigilar(){
   if(yo===seq)timer=setTimeout(vigilar,30000);
 }
 function aviso(){return `Por seguridad, no compartas teléfonos, emails ni redes hasta que el cliente confirme y pague.`}
-function burbuja(m,cli){return m.autor==="sis"?`<p class="sis">${esc(m.texto)}</p>`:`<p class="${m.autor==="pro"?"yo":"el"}"><small>${m.autor==="pro"?"Vos":"Cliente"}</small>${esc(m.texto)}</p>`}
+function burbuja(m,cli){return m.autor==="sis"?`<p class="sis">${esc(m.texto)}</p>`:m.autor==="adm"?`<p class="adm"><small>Central de Servicios</small>${esc(m.texto)}</p>`:`<p class="${m.autor==="pro"?"yo":"el"}"><small>${m.autor==="pro"?"Vos":"Cliente"}</small>${esc(m.texto)}</p>`}
 function pintar(fz){
   const c=document.getElementById("cont");if(!c||!cache)return;
   app.querySelectorAll(".tab").forEach(b=>{b.setAttribute("aria-selected",b.dataset.v===vista);const n=b.dataset.v==="disponibles"?cache.ps.length:0;b.innerHTML=({disponibles:"Pedidos disponibles",mias:"Mis respuestas",perfil:"Mi perfil"}[b.dataset.v])+(n?`<span class="cnt">${n}</span>`:"")});
@@ -301,13 +304,27 @@ function pintar(fz){
       f.querySelectorAll("button").forEach(x=>x.disabled=true);
       try{await api("/api/pro/ofertas",{method:"POST",body:JSON.stringify({pedido_id:+f.dataset.id,tipo,monto:tipo==="cotizar"?monto:undefined,mensaje:msg})});vista="mias";cache=null;forzar=true;vigilar()}catch(x){er.textContent=x.message;f.querySelectorAll("button").forEach(y=>y.disabled=false)}}));
   }else{
-    const os=cache.os;
-    c.innerHTML=os.length?os.map(o=>`<article class="card ped">${resumen(o.pedido)}
-      <div><span class="tag ${o.resultado==="elegido"?"v":o.resultado==="pendiente"?"":"g"}">${o.resultado==="elegido"?"¡El cliente te eligió!":o.resultado==="otro"?"El cliente eligió a otro profesional":o.resultado==="cancelado"?"El cliente canceló el pedido":"Esperando que el cliente elija"}</span> <span class="price">${o.monto==null?"Sin valor todavía":"Tu valor: "+money(o.monto)}</span></div>
-      ${o.resultado==="elegido"?`<p class="note">El pago y el intercambio de datos de contacto se habilitan en la próxima etapa. Central de Servicios te va a contactar para coordinar.</p>`:""}
+    const ET={retirada:["g","Desististe de este trabajo"],cancelado:["g","El cliente canceló el pedido"],otro:["g","El cliente eligió a otro profesional"],pendiente:["","Esperando que el cliente elija"],
+      asignado:["v","Asignado: el cliente te eligió"],en_curso:["o","Trabajo en curso"],terminado:["v","Trabajo terminado"]};
+    const clave=o=>o.resultado==="elegido"?(["en_curso","terminado"].includes(o.pedido.estado)?o.pedido.estado:"asignado"):o.resultado;
+    const grupo=o=>{const k=clave(o);return k==="pendiente"?"esperando":k==="asignado"||k==="en_curso"?"activos":k==="terminado"?"terminados":"cerrados"};
+    const FIL=[["todos","Todos"],["esperando","Esperando al cliente"],["activos","Asignados y en curso"],["terminados","Terminados"],["cerrados","No concretados"]];
+    const todos=cache.os,os=filtroMias==="todos"?todos:todos.filter(o=>grupo(o)===filtroMias);
+    c.innerHTML=`<div class="fil" role="group" aria-label="Filtrar mis respuestas">${FIL.map(([k,t])=>{const n=k==="todos"?todos.length:todos.filter(o=>grupo(o)===k).length;return `<button type="button" class="chipf" data-f="${k}" aria-pressed="${filtroMias===k}">${t} <b>${n}</b></button>`}).join("")}</div>`+
+    (os.length?os.map(o=>{const k=clave(o),cerr=["otro","cancelado","retirada","terminado"].includes(k);return `<article class="card ped">${resumen(o.pedido)}
+      <div><span class="tag ${ET[k][0]}">${ET[k][1]}</span> <span class="price">${o.monto==null?"Sin valor todavía":(o.resultado==="elegido"?"Valor acordado: ":"Tu valor: ")+money(o.monto)}</span></div>
+      ${k==="asignado"?`<div class="acts est" data-id="${o.oferta_id}"><button class="btn" type="button" data-a="empezar">Empecé el trabajo</button><button class="btn ghost" type="button" data-a="desistir">No voy a poder hacerlo</button></div>
+        <p class="note">Coordiná con el cliente por el chat. El pago y el intercambio de datos de contacto se habilitan en la próxima etapa.</p>`:""}
+      ${k==="en_curso"?`<div class="acts est" data-id="${o.oferta_id}"><button class="btn" type="button" data-a="terminar">Terminé el trabajo</button></div>`:""}
       <div class="pm">${o.mensajes.map(m=>burbuja(m)).join("")}</div>
       ${o.resultado==="pendiente"?`<form class="pf vm" data-id="${o.oferta_id}"><input data-k="v${o.oferta_id}" name="v" inputmode="numeric" aria-label="${o.monto==null?"Tu valor":"Nuevo valor"}" placeholder="${o.monto==null?"Pasale tu valor en pesos":"Cambiar mi valor (en pesos)"}" value="${esc(borr["v"+o.oferta_id]||"")}"><button class="btn ghost" type="submit">${o.monto==null?"Pasar valor":"Cambiar valor"}</button></form>`:""}
-      ${["otro","cancelado"].includes(o.resultado)?"":`<form class="pf ms" data-id="${o.oferta_id}" style="margin-top:8px"><input data-k="c${o.oferta_id}" name="t" maxlength="600" aria-label="Mensaje para el cliente" placeholder="Escribile al cliente" value="${esc(borr["c"+o.oferta_id]||"")}"><button class="btn" type="submit">Enviar</button></form>`}<p class="err" data-e="${o.oferta_id}" role="alert"></p></article>`).join(""):`<div class="card empty">Todavía no respondiste ningún pedido.</div>`;
+      ${cerr?"":`<form class="pf ms" data-id="${o.oferta_id}" style="margin-top:8px"><input data-k="c${o.oferta_id}" name="t" maxlength="600" aria-label="Mensaje para el cliente" placeholder="Escribile al cliente" value="${esc(borr["c"+o.oferta_id]||"")}"><button class="btn" type="submit">Enviar</button></form>`}<p class="err" data-e="${o.oferta_id}" role="alert"></p></article>`}).join(""):`<div class="card empty">${todos.length?"No hay trabajos en este estado.":"Todavía no respondiste ningún pedido."}</div>`);
+    c.querySelectorAll(".chipf").forEach(b=>b.addEventListener("click",()=>{filtroMias=b.dataset.f;pend=true;pintar(true)}));
+    c.querySelectorAll(".acts.est button").forEach(b=>b.addEventListener("click",async()=>{const id=+b.parentElement.dataset.id,er=c.querySelector(`.err[data-e="${id}"]`),a=b.dataset.a;er.textContent="";
+      const conf={terminar:"¿Seguro? Tocá de nuevo para marcarlo terminado",desistir:"¿Seguro? El cliente va a poder elegir a otro. Tocá de nuevo"};
+      if(conf[a]&&!b.dataset.ok){b.dataset.ok="1";b.textContent=conf[a];return}
+      let motivo;if(a==="desistir"){const i=c.querySelector(`input[data-k="c${id}"]`);motivo=i&&i.value.trim()||undefined}
+      b.disabled=true;try{await api("/api/pro/estado",{method:"POST",body:JSON.stringify({oferta_id:id,accion:a,motivo})});forzar=true;vigilar()}catch(x){er.textContent=x.message;b.disabled=false}}));
     c.querySelectorAll("form.ms").forEach(f=>f.addEventListener("submit",async e=>{e.preventDefault();const t=f.elements.t.value.trim(),er=c.querySelector(`.err[data-e="${f.dataset.id}"]`);er.textContent="";if(!t)return;
       if(PRIV.test(t)){er.textContent=aviso();return}
       try{await api("/api/pro/mensajes",{method:"POST",body:JSON.stringify({oferta_id:+f.dataset.id,texto:t})});f.elements.t.value="";forzar=true;vigilar()}catch(x){er.textContent=x.message}}));

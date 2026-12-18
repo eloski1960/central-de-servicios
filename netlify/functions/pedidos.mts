@@ -1,11 +1,11 @@
 import { getDatabase } from "@netlify/database";
-import { json, texto, numero, tokenValido, publico, PRIV, AVISO_PRIV, nombreCorto, cobertura, resumenPros, datosEstimacion, claveEstimacion } from "../lib/comun.mts";
+import { json, texto, numero, tokenValido, publico, PRIV, AVISO_PRIV, nombreCorto, cobertura, resumenPros, datosEstimacion, claveEstimacion, MOTIVOS } from "../lib/comun.mts";
 
 const db = getDatabase();
 
 async function ofertasDe(pedidoId: number) {
   const ofs = await db.sql`
-    SELECT o.id, o.monto, o.mensaje, o.creado, p.nombre, p.matricula, p.id AS pro_id, p.codigo, p.verif, p.urgencias,
+    SELECT o.id, o.monto, o.mensaje, o.creado, o.retirada, p.nombre, p.matricula, p.id AS pro_id, p.codigo, p.verif, p.urgencias,
       (SELECT COUNT(*) FROM pedidos x WHERE x.pro_id = p.id AND x.estado = 'terminado') AS trabajos
     FROM ofertas o JOIN profesionales p ON p.id = o.pro_id
     WHERE o.pedido_id = ${pedidoId} ORDER BY o.creado`;
@@ -18,7 +18,7 @@ async function ofertasDe(pedidoId: number) {
   return ofs.map((o: any) => ({
     codigo: o.codigo, foto: res[o.pro_id]?.foto ?? null, promedio: res[o.pro_id]?.promedio ?? null, n_resenas: res[o.pro_id]?.resenas ?? 0,
     dni: !!o.verif?.dni, urgencias: !!o.urgencias,
-    id: o.id, monto: o.monto, mensaje: o.mensaje, creado: o.creado, pro_id: o.pro_id,
+    id: o.id, monto: o.monto, mensaje: o.mensaje, creado: o.creado, pro_id: o.pro_id, retirada: !!o.retirada,
     nombre: nombreCorto(o.nombre), matriculado: !!o.matricula || !!o.verif?.matricula, trabajos: Number(o.trabajos),
     mensajes: msgs.filter((m: any) => m.oferta_id === o.id).map((m: any) => ({ autor: m.autor, texto: m.texto, creado: m.creado })),
   }));
@@ -36,7 +36,18 @@ export default async (req: Request, context: any) => {
     if (req.method === "GET" && !accion) {
       const ofertas = await ofertasDe(p.id);
       return json({ ...publico(p), ofertas: ofertas.map(({ pro_id, ...o }) => ({ ...o, elegida: pro_id === p.pro_id })), elegido: p.pro_id !== null, precio_final: p.precio_final, cobertura: await cobertura(db, p.rubro, p.grupo, p.zona),
-        resena: (await db.sql`SELECT estrellas, texto FROM resenas WHERE pedido_id = ${p.id}`)[0] ?? null });
+        resena: (await db.sql`SELECT estrellas, texto FROM resenas WHERE pedido_id = ${p.id}`)[0] ?? null,
+        soporte: await db.sql`SELECT autor, motivo, texto, creado FROM soporte WHERE pedido_id = ${p.id} ORDER BY id` });
+    }
+    if (req.method === "POST" && accion === "soporte") {
+      let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+      const motivo = MOTIVOS.includes(b?.motivo) ? b.motivo : null;
+      const t = texto(b?.texto, 800) || "";
+      if (!motivo && !t) return json({ error: "Elegí un motivo o escribí tu consulta" }, 400);
+      const [n] = await db.sql`SELECT COUNT(*) AS n FROM soporte WHERE pedido_id = ${p.id} AND autor = 'cli' AND creado > NOW() - INTERVAL '1 hour'`;
+      if (Number(n.n) >= 10) return json({ error: "Ya nos mandaste varios mensajes. Te respondemos en breve." }, 429);
+      await db.sql`INSERT INTO soporte (pedido_id, autor, motivo, texto) VALUES (${p.id}, 'cli', ${motivo}, ${t || motivo})`;
+      return json({ ok: true }, 201);
     }
     if (req.method === "POST" && accion === "resena") {
       if (p.estado !== "terminado" || p.pro_id === null) return json({ error: "Podés calificar cuando el trabajo figure como terminado" }, 409);
@@ -68,12 +79,14 @@ export default async (req: Request, context: any) => {
     }
     if (req.method === "POST" && accion === "elegir") {
       let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
-      const [o] = await db.sql`SELECT id, pro_id, monto FROM ofertas WHERE id = ${Number(b?.oferta_id) || 0} AND pedido_id = ${p.id}`;
+      const [o] = await db.sql`SELECT id, pro_id, monto, retirada FROM ofertas WHERE id = ${Number(b?.oferta_id) || 0} AND pedido_id = ${p.id}`;
       if (!o) return json({ error: "Profesional no encontrado" }, 404);
+      if (o.retirada) return json({ error: "Este profesional ya no está disponible para este pedido" }, 409);
       if (o.monto === null) return json({ error: "Este profesional todavía no te pasó su valor" }, 409);
       const r = await db.sql`UPDATE pedidos SET pro_id = ${o.pro_id}, precio_final = ${o.monto}, estado = 'asignado', actualizado = NOW()
         WHERE id = ${p.id} AND pro_id IS NULL AND estado IN ('recibido', 'buscando') RETURNING id`;
       if (!r.length) return json({ error: "Este pedido ya tiene un profesional elegido" }, 409);
+      await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${o.id}, 'sis', 'El cliente te eligió. Coordinen por acá los detalles del trabajo.')`;
       return json({ ok: true });
     }
     return json({ error: "Método no permitido" }, 405);
