@@ -328,12 +328,12 @@ const R=[
   qs:[["¿Qué necesitás?",[["Consulta",0],["Vacunas",0],["Control",0]]]]},
  {s:"pers",n:"Enfermería",t:"es",d:"Inyecciones, curaciones y controles.",k:/enfermer|inyecci|curaci|presi[oó]n|glucemia|suero|sonda/i,
   qs:[["¿Qué necesitás?",[["Inyección",1],["Curación",1],["Control de presión o glucemia",1]]],["¿Tenés indicación médica?",[["Sí",0],["No",0]]]]},
- {s:"pers",n:"Cuidado y acompañamiento",t:"ne",d:"Acompañantes por horas, de día o de noche.",k:/cuidad|acompa[nñ]|adulto mayor|anciano|abuel/i,
-  qs:[["¿Por cuántas horas?",[["4 horas",4],["8 horas",8],["Noche completa",10]]],["¿Quién necesita el cuidado?",[["Adulto mayor",0],["Persona con movilidad reducida",0],["Niño o niña",0]]]]},
- {s:"pers",n:"Asistencia psicológica",t:"cot",aviso:"psi",d:"Psicólogos con matrícula, presencial o en línea.",k:/psic[oó]log|psicoterap|terapia|ansiedad|angustia|depresi|ataque de p[aá]nico|salud mental/i,
+ {s:"pers",n:"Cuidado y acompañamiento",t:"ne",tar:15000,min:4,d:"Acompañantes por jornada, de día o de noche.",k:/cuidad|acompa[nñ]|adulto mayor|anciano|abuel/i,
+  qs:[["¿Por cuántas horas?",[["Jornada de 4 horas",4],["8 horas",8],["Noche completa (10 horas)",10]]],["¿Quién necesita el cuidado?",[["Adulto mayor",0],["Persona con movilidad reducida",0],["Niño o niña",0]]]]},
+ {s:"pers",n:"Asistencia psicológica",t:"cot",fijo:45000,uni:"por sesión de 45 a 60 minutos",aviso:"psi",d:"Psicólogos con matrícula, presencial o en línea.",k:/psic[oó]log|psicoterap|terapia|ansiedad|angustia|depresi|ataque de p[aá]nico|salud mental/i,
   qs:[["¿Para quién es?",[["Para mí",0],["Para un familiar adulto",0],["Para un niño, niña o adolescente",0]]],["¿Cómo lo preferís?",[["Presencial",0],["En línea",0],["Me da igual",0]]]]},
  {s:"pers",n:"Acompañante terapéutico",t:"cot",d:"Acompañamiento terapéutico con indicación profesional.",k:/acompa[nñ]ante terap|acompa[nñ]amiento terap/i,
-  qs:[["¿Para quién es?",[["Niño, niña o adolescente",0],["Adulto",0],["Adulto mayor",0]]],["¿Cuántas horas por semana?",[["Hasta 6 horas",0],["Entre 6 y 20 horas",0],["Más de 20 horas",0]]],["¿Tiene indicación de un profesional tratante?",[["Sí",0],["No, todavía no",0]]]]},
+  qs:[["¿Para quién es?",[["Niño, niña o adolescente",0],["Adulto",0],["Adulto mayor",0]]],["¿Qué carga horaria necesita?",[["4 horas por día, todo el mes",0,"F",550000,"por mes, 4 horas por día"],["Menos horas o algunos días",0],["Más de 4 horas por día",0]]],["¿Tiene indicación de un profesional tratante?",[["Sí",0],["No, todavía no",0]]]]},
  {s:"hogar",n:"Plomería",t:"ne",d:"Pérdidas, canillas, inodoros y destapaciones.",k:/agua|p[eé]rdida|canilla|grifer|inodoro|mochila|pileta|ca[nñ]er|destap|bidet|ducha|llave de paso/i,
   qs:[["¿Qué está pasando?",[["Pérdida de agua",1.5],["Canilla o grifería",1.5],["Inodoro o mochila",1.5],["Destapación",1.5],["Instalación nueva",2]]],["¿La cañería se ve?",[["A la vista",0],["Dentro de la pared",1.5],["No sé",.5]]]]},
  {s:"hogar",n:"Tanques de agua",t:"ne",d:"Cambio, instalación y limpieza de tanques de agua.",k:/(?<!termo)tanque|flotante|bomba (de agua|presurizadora)/i,
@@ -360,8 +360,8 @@ const R=[
   qs:[["¿Qué necesitás?",[["Ajustar una puerta o ventana",1],["Arreglar una persiana",1.5],["Un mueble a medida",0,"V"]]]]},
  {s:"hogar",n:"Limpieza",t:"ne",d:"General, vidrios, tapizados, tanques, fin de obra y cloacas.",k:/limpi(ar|eza)|final de obra|fin de obra|tapizad|sill[oó]n|alfombra|colch[oó]n|cloaca|c[aá]mara s[eé]ptica|pozo ciego|desagote/i,
   qs:[["¿Qué tipo de limpieza?",[["General",3],["Vidrios",2],["Tapizados, alfombras o colchones",2.5],["Tanque de agua",2.5],["Fin de obra",6],["Cloacas, cámaras o pozo",0,"C"]]],["¿Qué tamaño tiene el trabajo?",[["Chico: hasta 2 ambientes o un mueble",0],["Mediano: 3 o 4 ambientes o varios muebles",2],["Grande",4]]]]},
- {s:"hogar",n:"Servicio doméstico",t:"cot",d:"Tareas de la casa, con o sin cuidado de niños o adultos.",k:/dom[eé]stic|empleada|mucama|ni[nñ]era|tareas de la casa|limpieza semanal|cuidado de (los |mis )?(chicos|ni[nñ]os|hijos)/i,
-  qs:[["¿Qué necesitás?",[["Tareas de la casa",0],["Con cuidado de niños",0],["Con cuidado de adultos",0]]],["¿Con qué frecuencia?",[["Por horas, un día",0],["Algunos días por semana",0],["Todos los días",0]]]]},
+ {s:"hogar",n:"Servicio doméstico",t:"ne",tar:10000,min:4,d:"Tareas de la casa, con o sin cuidado de niños o adultos. Mínimo 4 horas.",k:/dom[eé]stic|empleada|mucama|ni[nñ]era|tareas de la casa|limpieza semanal|cuidado de (los |mis )?(chicos|ni[nñ]os|hijos)/i,
+  qs:[["¿Qué necesitás?",[["Tareas de la casa",0,"",10000],["Con cuidado de niños",0,"",12000],["Con cuidado de adultos",0,"",15000]]],["¿Cuántas horas por día?",[["4 horas (mínimo)",4],["6 horas",6],["8 horas",8]]],["¿Con qué frecuencia?",[["Un solo día",0],["Algunos días por semana",0],["Todos los días",0]]]]},
  {s:"hogar",n:"Automatización",t:"es",esp:1,d:"Portones, accesos y luminarias automáticas.",k:/automatiz|port[oó]n|motor (del?|para el) port|portero el[eé]ctrico|videoportero|control de acceso|cerradura el[eé]ctrica|dom[oó]tic|sensor de movimiento|luces autom/i,
   qs:[["¿Qué hay que automatizar?",[["Portón (motor, ajuste o controles)",3],["Accesos (portero, videoportero, cerradura eléctrica)",2],["Luminarias (sensores, temporizadores, domótica)",2]]],["¿Es reparación o instalación nueva?",[["Reparación o ajuste",0],["Instalación nueva",2],["No sé",0,"V"]]]]},
  {s:"hogar",n:"Alarmas",t:"es",esp:1,d:"Alarmas y cámaras: instalación, service y monitoreo.",k:/alarma|c[aá]maras? de (seguridad|vigilancia)|cctv|monitoreo/i,
@@ -389,19 +389,24 @@ const tagOf=r=>r.urg?"Guardia 24 h":r.t==="ne"?"Mano de obra general":r.t==="es"
 $("groups").innerHTML=Object.entries(SECT).map(([id,S])=>`<div class="grp"><h3>${S.n} <small>${S.sub}</small></h3><div class="rgrid">${R.filter(r=>r.s===id&&!r.stop).map(r=>`<div class="r">${ICON[id]}<h3>${r.n}</h3><p>${r.d}</p><span class="tag">${tagOf(r)}</span></div>`).join("")}${id==="emer"?`<div class="r soon"><h3>Gas o emergencia médica</h3><p>Te indicamos a quién llamar primero: 911, 107 o tu distribuidora de gas.</p></div>`:""}</div></div>`).join("");
 let st={},files=[],chosen=null;const COB={};
 function setSect(s){document.querySelectorAll(".sect").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));$("plabel").textContent=s?SECT[s].q:"¿Qué necesitás resolver?"}
-function hours(){if(!st.r||st.vis)return 1;let h=0;(st.r.qs||[]).forEach((q,i)=>{const o=st.a[i]!=null&&q[1][st.a[i]];if(o)h+=o[1]||0});return Math.max(1,h)}
-function price(){return st.r.t==="cot"||st.otro||st.cot?null:Math.round(hours()*RATE[st.r.t]/500)*500}
+function elegidas(){return (st.r&&st.r.qs||[]).map((q,i)=>st.a[i]!=null&&q[1][st.a[i]]).filter(Boolean)}
+function hours(){if(!st.r||st.vis)return 1;let h=0;elegidas().forEach(o=>{if(o[2]!=="F")h+=o[1]||0});return Math.max(st.r.min||1,h)}
+function tarifa(){const o=elegidas().find(o=>o[2]!=="F"&&typeof o[3]==="number");return o?o[3]:st.r.tar||RATE[st.r.t]}
+function fijo(){if(!st.r||st.vis)return null;const o=elegidas().find(o=>o[2]==="F");return o?{v:o[3],u:o[4]||st.r.uni||""}:st.r.fijo?{v:st.r.fijo,u:st.r.uni||""}:null}
+function price(){if(st.otro||st.cot)return null;const f=fijo();if(f)return f.v;return st.r.t==="cot"?null:Math.round(hours()*tarifa()/500)*500}
 function ticket(){
   const r=st.r;const rows=[["Grupo",r?SECT[r.s].n:st.sec?SECT[st.sec].n:""],["Servicio",r?(st.vis?"Visita de diagnóstico · "+r.n:r.n):""],["Pedido",st.txt||""]];
   if(r&&r.qs)r.qs.forEach((q,i)=>{if(st.a[i]!=null)rows.push([q[0].replace(/^¿|\?$/g,""),q[1][st.a[i]]?q[1][st.a[i]][0]:"Otro / ninguno de estos"])});
   rows.push(["Para cuándo",st.cu||""],["Zona",st.zo||""],["Adjuntos",files.length?files.filter(f=>f.v).length+" video(s), "+files.filter(f=>!f.v).length+" foto(s)":"Sin adjuntos"]);
-  if(r&&r.t!=="cot"&&!st.otro&&!st.cot)rows.push(["Horas estimadas",st.done?String(hours()).replace(".",",")+" h":""]);
+  const fj=r&&!st.otro&&!st.cot?fijo():null;
+  if(fj)rows.push(["Valor de referencia",fj.u]);
+  else if(r&&r.t!=="cot"&&!st.otro&&!st.cot)rows.push(["Horas estimadas",st.done?String(hours()).replace(".",",")+" h"+(r.tar||elegidas().some(o=>typeof o[3]==="number")?` × ${money(tarifa())} la hora`:"")+(r.min&&hours()===r.min?` (mínimo ${r.min} h)`:""):""]);
   rows.push(["Estado",st.fin?"Pagado · datos compartidos":st.paid?"Pagado · falta tu dirección":st.sel!=null?"Profesional elegido":st.pub?"Enviado a profesionales":st.done?"Listo para enviar":""]);
   $("tdl").innerHTML=rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
   const p=st.done&&r?(st.sel!=null&&st.pros?st.pros[st.sel].q:price()):undefined;
   const E=p==null&&st.est&&typeof st.est==="object"?st.est:null;
   $("tprice").textContent=st.done&&r?(p==null?(E?`${money(E.min)} a ${money(E.max)}`:"A cotizar"):money(p)):"$ —";
-  $("psmall").textContent=st.done&&r&&st.sel!=null?"Valor acordado con el profesional. Materiales aparte.":st.done&&r&&p==null?(E?"Rango orientativo según precios publicados en la web. Los profesionales te pasan su presupuesto por el chat.":"Los profesionales cercanos te envían su presupuesto por el chat."):st.vis?"Valor de la visita: el profesional te pasa el presupuesto final.":"Valor estimado de mano de obra. Materiales aparte.";
+  $("psmall").textContent=st.done&&r&&st.sel!=null?"Valor acordado con el profesional. Materiales aparte.":st.done&&r&&p==null?(E?"Rango orientativo según precios publicados en la web. Los profesionales te pasan su presupuesto por el chat.":"Los profesionales cercanos te envían su presupuesto por el chat."):st.vis?"Valor de la visita: el profesional te pasa el presupuesto final.":st.r&&fijo()?`Valor de referencia ${fijo().u}. El profesional te lo confirma.`:st.r&&(st.r.s!=="hogar"||st.r.tar)?"Valor estimado del servicio. El profesional te lo confirma.":"Valor estimado de mano de obra. Materiales aparte.";
   $("ticket").classList.toggle("done",!!st.done);
   const ts=$("tsend");ts.innerHTML="";
   if(st.done&&r&&!st.pub&&!r.stop){const b=document.createElement("button");b.type="button";b.className="btn tbtn";b.textContent=price()==null?"Pedir presupuestos":"Enviar pedido";b.addEventListener("click",()=>{const mb=[...$("msgs").querySelectorAll("button.btn")].find(x=>/^(Enviar pedido|Enviar igual|Pedir presupuestos|Reintentar)/.test(x.textContent));if(mb){mb.scrollIntoView({block:"center",behavior:"smooth"});mb.click()}});ts.append(b)}
@@ -545,7 +550,8 @@ async function enviar(p,b){
   b.disabled=true;b.textContent="Enviando…";
   const r=st.r,body={texto:st.txt,grupo:SECT[r.s].n,servicio:(st.vis?"Visita de diagnóstico · ":"")+r.n,rubro:r.n,
     respuestas:(r.qs||[]).map((q,i)=>st.a[i]!=null?[q[0],q[1][st.a[i]]?q[1][st.a[i]][0]:"Otro / ninguno de estos"]:null).filter(Boolean),
-    cuando:st.cu,zona:st.zo,horas:r.t!=="cot"&&!st.otro?hours():null,precio:p,visita:!!st.vis};
+    cuando:st.cu,zona:st.zo,horas:r.t!=="cot"&&!st.otro&&!fijo()?hours():null,precio:p,visita:!!st.vis};
+  const fjv=fijo();if(fjv&&p!=null)body.respuestas.push(["Valor de referencia",fjv.u]);else if(p!=null&&!st.vis&&(r.tar||elegidas().some(o=>typeof o[3]==="number")))body.respuestas.push(["Tarifa",`${money(tarifa())} la hora, ${String(hours()).replace(".",",")} h`]);
   let data=null;
   try{const res=await fetch("/api/pedidos",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});if(res.ok)data=await res.json()}catch(_){}
   if(!data){
@@ -578,7 +584,8 @@ function limpiar(){
 }
 const TIT=document.title;
 let actx=null;document.addEventListener("pointerdown",()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(_){}},{once:true});
-function sonar(){try{if(!actx)return;[0,.25].forEach((t,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=i?1175:880;g.gain.setValueAtTime(.0001,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.3,actx.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+t+.22);o.connect(g).connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.25)})}catch(_){}try{navigator.vibrate&&navigator.vibrate(200)}catch(_){}}
+function sonar(){try{if(!actx)return;const t0=actx.currentTime,comp=actx.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;comp.connect(actx.destination);
+  [[0,988],[.18,1319],[.36,1568]].forEach(([t,f])=>{const o=actx.createOscillator(),g=actx.createGain();o.type="square";o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+t);g.gain.exponentialRampToValueAtTime(.8,t0+t+.015);g.gain.setValueAtTime(.8,t0+t+.12);g.gain.exponentialRampToValueAtTime(.0001,t0+t+.16);o.connect(g).connect(comp);o.start(t0+t);o.stop(t0+t+.17)})}catch(_){}try{navigator.vibrate&&navigator.vibrate([300,120,300])}catch(_){}}
 const SOP={mot:null,t:""};
 function soporteHtml(d){
   const e=d.estado,mots=e==="cancelado"?["Otra consulta"]:["recibido","buscando"].includes(e)?["No recibí ofertas","Quiero cancelar","Otra consulta"]:e==="terminado"?["Servicio incompleto","Otra consulta"]:["No vino el profesional","Servicio incompleto","Quiero cancelar","Otra consulta"];

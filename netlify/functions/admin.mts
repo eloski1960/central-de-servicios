@@ -1,6 +1,6 @@
 import { getDatabase } from "@netlify/database";
 import { getStore } from "@netlify/blobs";
-import { json, texto, ESTADOS, publico, VERIFS, servirFoto } from "../lib/comun.mts";
+import { json, texto, ESTADOS, publico, VERIFS, servirFoto, aleatorio, sha256 } from "../lib/comun.mts";
 
 const db = getDatabase();
 
@@ -62,13 +62,20 @@ export default async (req: Request, context: any) => {
     const pid = Number(context.params?.num);
     if (req.method === "GET" && !context.params?.num) {
       const rows = await db.sql`
-        SELECT p.id, p.email, p.nombre, p.dni, p.telefono, p.matricula, p.rubros, p.zonas, p.estado, p.creado, p.rubros_pend, p.grupos_pend, p.grupos, p.cambios, p.verif, p.codigo,
+        SELECT p.id, p.email, p.nombre, p.dni, p.telefono, p.matricula, p.rubros, p.zonas, p.estado, p.creado, p.rubros_pend, p.grupos_pend, p.grupos, p.cambios, p.verif, p.codigo, p.reset_pedido,
           (SELECT COUNT(*) FROM ofertas o WHERE o.pro_id = p.id) AS ofertas
         FROM profesionales p ORDER BY (p.estado = 'pendiente' OR jsonb_array_length(p.rubros_pend) > 0) DESC, p.creado DESC LIMIT 500`;
       return json(rows.map((r: any) => ({ ...r, ofertas: Number(r.ofertas) })));
     }
     if (req.method === "PATCH" && Number.isInteger(pid) && pid > 0) {
       let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+      if (b?.reset === true) {
+        const tk = aleatorio(24);
+        const [r] = await db.sql`UPDATE profesionales SET reset_hash = ${await sha256(tk)}, reset_vence = NOW() + INTERVAL '24 hours', reset_pedido = NULL
+          WHERE id = ${pid} RETURNING id, nombre, telefono`;
+        if (!r) return json({ error: "Profesional no encontrado" }, 404);
+        return json({ id: r.id, nombre: r.nombre, telefono: r.telefono, link: new URL(req.url).origin + "/profesionales.html#restablecer-" + tk });
+      }
       if (b?.verif && typeof b.verif === "object") {
         const v: Record<string, boolean> = {};
         for (const k of VERIFS) if (b.verif[k]) v[k] = true;
@@ -114,6 +121,16 @@ export default async (req: Request, context: any) => {
     const msgs = await db.sql`SELECT m.oferta_id, m.autor, m.texto, m.creado FROM mensajes m JOIN ofertas o ON o.id = m.oferta_id WHERE o.pedido_id = ${id} ORDER BY m.id`;
     const sop = await db.sql`SELECT autor, motivo, texto, creado FROM soporte WHERE pedido_id = ${id} ORDER BY id`;
     return json({ ofertas: ofs.map((o: any) => ({ ...o, mensajes: msgs.filter((m: any) => m.oferta_id === o.id) })), soporte: sop });
+  }
+  if (req.method === "DELETE" && Number.isInteger(id) && id > 0) {
+    const [p] = await db.sql`DELETE FROM pedidos WHERE id = ${id} RETURNING token`;
+    if (!p) return json({ error: "Pedido no encontrado" }, 404);
+    try {
+      const st = getStore({ name: "adjuntos", consistency: "strong" });
+      const { blobs } = await st.list({ prefix: p.token + "/" });
+      for (const x of blobs) await st.delete(x.key);
+    } catch (e) { console.error("borrar adjuntos", e); }
+    return json({ ok: true });
   }
   if (req.method === "POST" && Number.isInteger(id) && id > 0) {
     let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }

@@ -38,6 +38,8 @@ input,select,textarea{min-height:40px;padding:6px 10px;border:2px solid var(--li
 .cv h3{font:800 15px Montserrat,sans-serif;margin:12px 0 6px}.th{display:grid;gap:6px}.th .b{margin:0;padding:8px 12px;border-radius:10px;font-size:15px;background:light-dark(#F3F6FB,#101c33)}
 .th .b small{display:block;font-size:12px;font-weight:700;opacity:.75}.th .b.cli{border-left:4px solid #0A1A45}.th .b.pro{border-left:4px solid #4A5677}.th .b.adm{border-left:4px solid #FF7A00}.th .b.sis{font-style:italic}
 .rp{display:grid;gap:6px;margin-top:6px}.rp textarea{width:100%}
+.btn.del{background:transparent;color:#b42318;border:2px solid #b42318;margin-top:6px}
+.pwv{position:relative;display:block}.pwv input{width:100%;padding-right:96px}.ojo{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:36px;min-width:80px;border-radius:8px;border:1px solid #D9E0EC;background:#F3F6FB;color:#0A1A45;font:700 14px "Open Sans",sans-serif;cursor:pointer}
 .mod{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .side{display:grid;gap:8px;align-content:start}
 .msg{color:#b42318;font-weight:600}
@@ -63,7 +65,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const money=n=>n==null?"A cotizar":"$"+Math.round(n).toLocaleString("es-AR");
 const app=document.getElementById("app");
 let key="";try{key=sessionStorage.getItem("cs-admin")||""}catch(_){}
-let pedidos=[],pros=[],fotos=[],resenas=[],filtro="",tab="pedidos";
+let pedidos=[],pros=[],fotos=[],resenas=[],filtro="",orden="atencion",tab="pedidos";
 async function api(path,opt={}){
   const r=await fetch(path,{...opt,headers:{"x-admin-key":key,"content-type":"application/json",...(opt.headers||{})}});
   const d=await r.json().catch(()=>({}));
@@ -83,11 +85,19 @@ function bindLogin(){
 }
 function lista(){
   const nat=pedidos.filter(p=>alertas(p).length).length;
-  const vis=pedidos.filter(p=>!filtro||(filtro==="atencion"?alertas(p).length:p.estado===filtro)).sort((a,b)=>(alertas(b).length?1:0)-(alertas(a).length?1:0));
-  app.innerHTML=tabs()+`<div class="bar"><select id="f" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option value="atencion" ${filtro==="atencion"?"selected":""}>⚠ Necesitan atención (${nat})</option>${Object.entries(EST).map(([k,v])=>`<option value="${k}" ${k===filtro?"selected":""}>${v}</option>`).join("")}</select><button class="btn" id="re" type="button">Actualizar</button><span>${vis.length} de ${pedidos.length} pedidos</span></div>
+  const val=p=>p.precio_final??p.precio??(p.estimacion?p.estimacion.min:null);
+  const act=p=>Math.max(new Date(p.actualizado||p.creado),p.ult_msg?new Date(p.ult_msg):0);
+  const ORD={atencion:(a,b)=>(alertas(b).length?1:0)-(alertas(a).length?1:0)||b.num-a.num,desc:(a,b)=>b.num-a.num,asc:(a,b)=>a.num-b.num,
+    pmax:(a,b)=>(val(b)??-1)-(val(a)??-1),pmin:(a,b)=>(val(a)??Infinity)-(val(b)??Infinity),act:(a,b)=>act(b)-act(a)};
+  const vis=pedidos.filter(p=>!filtro||(filtro==="atencion"?alertas(p).length:p.estado===filtro)).sort(ORD[orden]||ORD.atencion);
+  app.innerHTML=tabs()+`<div class="bar"><select id="f" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option value="atencion" ${filtro==="atencion"?"selected":""}>⚠ Necesitan atención (${nat})</option>${Object.entries(EST).map(([k,v])=>`<option value="${k}" ${k===filtro?"selected":""}>${v}</option>`).join("")}</select><select id="o" aria-label="Ordenar pedidos">${[["atencion","Primero los que necesitan atención"],["desc","N.º de pedido: mayor a menor"],["asc","N.º de pedido: menor a mayor"],["pmax","Precio: mayor a menor"],["pmin","Precio: menor a mayor"],["act","Última actividad"]].map(([k,t])=>`<option value="${k}" ${k===orden?"selected":""}>${t}</option>`).join("")}</select><button class="btn" id="re" type="button">Actualizar</button><span>${vis.length} de ${pedidos.length} pedidos</span></div>
   <div class="list">${vis.length?vis.map(card).join(""):`<p>No hay pedidos todavía.</p>`}</div>`;
   bindTabs();
   document.getElementById("f").addEventListener("change",e=>{filtro=e.target.value;lista()});
+  document.getElementById("o").addEventListener("change",e=>{orden=e.target.value;lista()});
+  app.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",async()=>{
+    if(!b.dataset.ok){b.dataset.ok="1";b.textContent="¿Seguro? Se borra todo: chats, fotos y reseña. Tocá de nuevo";return}
+    b.disabled=true;try{await api("/api/admin/pedidos/"+b.dataset.del,{method:"DELETE"});pedidos=pedidos.filter(p=>String(p.num)!==b.dataset.del);lista()}catch(e){b.disabled=false;b.textContent=e.message}}));
   document.getElementById("re").addEventListener("click",cargar);
   app.querySelectorAll("form.side").forEach(f=>f.addEventListener("submit",guardar));
   app.querySelectorAll("details.conv").forEach(d=>d.addEventListener("toggle",()=>{if(d.open)conv(d)}));
@@ -105,7 +115,7 @@ async function conv(d){
     try{await api("/api/admin/pedidos/"+num,{method:"POST",body:JSON.stringify(f.dataset.k==="of"?{oferta_id:+f.dataset.of,texto:t}:{texto:t})});
       if(f.dataset.k==="sop"){const p=pedidos.find(q=>q.num==num);if(p){p.sop_pend=0;p.n_sop++}}conv(d)}catch(x){st.textContent=x.message}}));
 }
-function tabs(){const nf=fotos.filter(x=>x.estado==="pendiente").length,np=pros.filter(x=>x.estado==="pendiente"||(x.rubros_pend||[]).length).length;return `<div class="bar"><button class="btn ${tab==="pedidos"?"":"alt"}" data-t="pedidos" type="button">Pedidos (${pedidos.length})</button><button class="btn ${tab==="pros"?"":"alt"}" data-t="pros" type="button">Profesionales${np?` · ${np} por aprobar`:""}</button><button class="btn ${tab==="mod"?"":"alt"}" data-t="mod" type="button">Moderación${nf?` · ${nf} fotos por revisar`:""}</button></div>`}
+function tabs(){const nf=fotos.filter(x=>x.estado==="pendiente").length,np=pros.filter(x=>x.estado==="pendiente"||(x.rubros_pend||[]).length||x.reset_pedido).length;return `<div class="bar"><button class="btn ${tab==="pedidos"?"":"alt"}" data-t="pedidos" type="button">Pedidos (${pedidos.length})</button><button class="btn ${tab==="pros"?"":"alt"}" data-t="pros" type="button">Profesionales${np?` · ${np} por aprobar`:""}</button><button class="btn ${tab==="mod"?"":"alt"}" data-t="mod" type="button">Moderación${nf?` · ${nf} fotos por revisar`:""}</button></div>`}
 function mostrar(){tab==="pedidos"?lista():tab==="pros"?listaPros():listaMod()}
 function bindTabs(){app.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.t;mostrar()}))}
 function listaMod(){
@@ -122,16 +132,31 @@ function listaMod(){
   app.querySelectorAll("[data-f]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await api("/api/admin/fotos/"+b.dataset.f,{method:"PATCH",body:JSON.stringify({estado:b.dataset.e})});fotos=await api("/api/admin/fotos");listaMod()}catch(e){b.disabled=false;b.textContent=e.message}}));
   app.querySelectorAll("[data-r]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await api("/api/admin/resenas/"+b.dataset.r,{method:"PATCH",body:JSON.stringify({oculta:!!b.dataset.o})});resenas=await api("/api/admin/resenas");listaMod()}catch(e){b.disabled=false}}));
 }
+function ojos(root){root.querySelectorAll('input[type="password"]:not([data-ojo])').forEach(i=>{i.dataset.ojo="1";
+  const w=document.createElement("span");w.className="pwv";i.parentNode.insertBefore(w,i);w.appendChild(i);
+  const b=document.createElement("button");b.type="button";b.className="ojo";b.textContent="Mostrar";b.setAttribute("aria-label","Mostrar la contraseña");
+  b.addEventListener("click",()=>{const v=i.type==="password";i.type=v?"text":"password";b.textContent=v?"Ocultar":"Mostrar";b.setAttribute("aria-label",v?"Ocultar la contraseña":"Mostrar la contraseña");i.focus()});w.appendChild(b)})}
+new MutationObserver(()=>ojos(document)).observe(document.body,{childList:true,subtree:true});ojos(document);
 const PEST={pendiente:"Por aprobar",aprobado:"Aprobado",rechazado:"Rechazado"};
 function listaPros(){
   app.innerHTML=tabs()+`<div class="bar"><button class="btn" id="re" type="button">Actualizar</button><span>${pros.length} profesionales</span></div><div class="list">${pros.length?pros.map(p=>`<article class="p"><div>
     <h2>${esc(p.nombre)} <span class="tag">${PEST[p.estado]||esc(p.estado)}</span></h2>
     <div class="meta">${esc(p.email)} · WhatsApp ${esc(p.telefono)} · DNI ${esc(p.dni)} · desde ${new Date(p.creado).toLocaleDateString("es-AR")}</div>
     <p><b>Rubros:</b> ${esc(p.rubros.join(", ")||"—")}${(p.rubros_pend||[]).length?`<br><b style="color:#B54A00">Quiere sumar:</b> ${esc(p.rubros_pend.join(", "))} <button class="btn" data-rub="${p.id}" data-a="aprobar" type="button" style="min-height:34px;padding:0 12px">Aprobar rubros</button> <button class="btn alt" data-rub="${p.id}" data-a="rechazar" type="button" style="min-height:34px;padding:0 12px">Rechazar</button>`:""}<br><b>Zonas:</b> ${esc(p.zonas.join(", "))}${p.matricula?`<br><b>Matrícula:</b> ${esc(p.matricula)}`:""}</p>
+    ${p.reset_pedido?`<p class="alerta">⚠ Pidió recuperar su contraseña ${hace(p.reset_pedido)}</p>`:""}
+    <div class="rst" data-rst="${p.id}"><button class="btn alt" type="button" data-gen="${p.id}" style="min-height:34px;padding:0 12px">Generar link para nueva contraseña</button></div>
     <form class="vf" data-v="${p.id}"><b>Verificado:</b> ${[["dni","DNI"],["matricula","Matrícula"],["antecedentes","Antecedentes"],["domicilio","Domicilio"]].map(([k,t])=>`<label style="display:inline-flex;gap:4px;align-items:center;margin-right:10px;min-height:32px"><input type="checkbox" name="${k}" ${(p.verif||{})[k]?"checked":""}>${t}</label>`).join("")}<button class="btn alt" type="submit" style="min-height:32px;padding:0 10px">Guardar</button>${p.estado==="aprobado"?` · <a href="/profesional.html?c=${esc(p.codigo)}" target="_blank" rel="noopener">Ver ficha</a>`:""}</form>
     <p class="meta">${p.ofertas} respuesta(s) a pedidos${p.cambios?` · Actualizó sus datos el ${new Date(p.cambios).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})}`:""}</p></div>
     <div class="side"><button class="btn" data-pro="${p.id}" data-e="aprobado" type="button" ${p.estado==="aprobado"?"disabled":""}>Aprobar</button><button class="btn alt" data-pro="${p.id}" data-e="rechazado" type="button" ${p.estado==="rechazado"?"disabled":""}>Rechazar</button><span class="ok" role="status" data-s="${p.id}"></span></div></article>`).join(""):`<p>Todavía no se registró ningún profesional.</p>`}</div>`;
   bindTabs();document.getElementById("re").addEventListener("click",cargar);
+  app.querySelectorAll("[data-gen]").forEach(b=>b.addEventListener("click",async()=>{const box=app.querySelector(`[data-rst="${b.dataset.gen}"]`);b.disabled=true;
+    try{const r=await api("/api/admin/profesionales/"+b.dataset.gen,{method:"PATCH",body:JSON.stringify({reset:true})});pros=pros.map(x=>x.id===r.id?{...x,reset_pedido:null}:x);
+      let tel=String(r.telefono||"").replace(/\D/g,"").replace(/^0/,"");if(tel&&!tel.startsWith("54"))tel="549"+tel.replace(/^15/,"");
+      const msg=`Hola ${r.nombre.split(" ")[0]}, te escribimos de Central de Servicios. Para elegir tu contraseña nueva entrá a este link (dura 24 horas y sirve una sola vez): ${r.link}`;
+      box.innerHTML=`<p class="meta" style="margin:6px 0">Link de un solo uso, vence en 24 horas. Mandáselo solo a ${esc(r.nombre)}:</p><input readonly value="${esc(r.link)}" style="width:100%" aria-label="Link de recuperación">
+        <div class="bar" style="margin:6px 0"><a class="btn" href="https://wa.me/${tel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="btn alt" type="button" data-cp>Copiar link</button></div>`;
+      box.querySelector("[data-cp]").addEventListener("click",e=>{try{navigator.clipboard.writeText(r.link);e.target.textContent="Copiado"}catch(_){box.querySelector("input").select()}})}
+    catch(e){b.disabled=false;b.textContent=e.message}}));
   app.querySelectorAll("form.vf").forEach(f=>f.addEventListener("submit",async e=>{e.preventDefault();const id=f.dataset.v,st=app.querySelector(`[data-s="${id}"]`);st.textContent="Guardando…";
     const v={};["dni","matricula","antecedentes","domicilio"].forEach(k=>v[k]=f.elements[k].checked);
     try{const r=await api("/api/admin/profesionales/"+id,{method:"PATCH",body:JSON.stringify({verif:v})});pros=pros.map(x=>x.id===r.id?{...x,verif:r.verif}:x);st.textContent="Verificaciones guardadas"}catch(x){st.textContent=x.message}}));
@@ -171,6 +196,7 @@ function card(p){
     <label>Estado<select name="estado">${Object.entries(EST).map(([k,v])=>`<option value="${k}" ${k===p.estado?"selected":""}>${v}</option>`).join("")}</select></label>
     <label>Mensaje para el cliente<textarea name="nota" rows="3" maxlength="500">${esc(p.nota)}</textarea></label>
     <button class="btn" type="submit">Guardar</button><span class="ok" role="status"></span>
+    <button class="btn del" type="button" data-del="${esc(p.num)}">Eliminar pedido</button>
   </form></article>`;
 }
 async function guardar(e){

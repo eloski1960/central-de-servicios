@@ -70,6 +70,30 @@ export default async (req: Request, context: any) => {
     return json({ token: await nuevaSesion(p.id), perfil: perfil(p) });
   }
 
+  if (req.method === "POST" && accion === "recuperar") {
+    let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+    const email = (texto(b?.email, 120) ?? "").toLowerCase();
+    const dni = String(b?.dni ?? "").replace(/\D/g, "");
+    if (email && dni) {
+      await db.sql`UPDATE profesionales SET reset_pedido = NOW()
+        WHERE email = ${email} AND regexp_replace(COALESCE(dni, ''), '[^0-9]', '', 'g') = ${dni}`;
+    }
+    return json({ ok: true });
+  }
+  if (req.method === "POST" && accion === "restablecer") {
+    let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+    const tk = String(b?.token ?? "");
+    const clave = typeof b?.clave === "string" ? b.clave : "";
+    if (!/^[a-f0-9]{48}$/.test(tk)) return json({ error: "El link no es válido" }, 400);
+    if (clave.length < 8) return json({ error: "La contraseña tiene que tener al menos 8 caracteres" }, 400);
+    const [p] = await db.sql`SELECT id FROM profesionales WHERE reset_hash = ${await sha256(tk)} AND reset_vence > NOW()`;
+    if (!p) return json({ error: "El link venció o ya se usó. Pedile uno nuevo a Central de Servicios." }, 410);
+    const salt = aleatorio(16);
+    await db.sql`UPDATE profesionales SET salt = ${salt}, hash = ${await hashClave(clave, salt)}, reset_hash = NULL, reset_vence = NULL, reset_pedido = NULL WHERE id = ${p.id}`;
+    await db.sql`DELETE FROM sesiones WHERE pro_id = ${p.id}`;
+    return json({ ok: true });
+  }
+
   const pro = await sesion(req);
   if (!pro) return json({ error: "Tu sesión venció. Ingresá de nuevo." }, 401);
 
