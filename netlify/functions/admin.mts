@@ -1,6 +1,6 @@
 import { getDatabase } from "@netlify/database";
 import { getStore } from "@netlify/blobs";
-import { json, texto, ESTADOS, publico, VERIFS, servirFoto, aleatorio, sha256 } from "../lib/comun.mts";
+import { json, texto, ESTADOS, publico, VERIFS, servirFoto, aleatorio, sha256, metricasPros } from "../lib/comun.mts";
 
 const db = getDatabase();
 
@@ -65,7 +65,8 @@ export default async (req: Request, context: any) => {
         SELECT p.id, p.email, p.nombre, p.dni, p.telefono, p.matricula, p.rubros, p.zonas, p.estado, p.creado, p.rubros_pend, p.grupos_pend, p.grupos, p.cambios, p.verif, p.codigo, p.reset_pedido,
           (SELECT COUNT(*) FROM ofertas o WHERE o.pro_id = p.id) AS ofertas
         FROM profesionales p ORDER BY (p.estado = 'pendiente' OR jsonb_array_length(p.rubros_pend) > 0) DESC, p.creado DESC LIMIT 500`;
-      return json(rows.map((r: any) => ({ ...r, ofertas: Number(r.ofertas) })));
+      const met = await metricasPros(db);
+      return json(rows.map((r: any) => ({ ...r, ofertas: Number(r.ofertas), metricas: met[r.id] ? { terminados: met[r.id].terminados, promedio: met[r.id].promedio, desistidos: met[r.id].desistidos, destacado: met[r.id].destacado } : null })));
     }
     if (req.method === "PATCH" && Number.isInteger(pid) && pid > 0) {
       let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }

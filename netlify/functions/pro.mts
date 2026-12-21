@@ -1,7 +1,7 @@
 import { getDatabase } from "@netlify/database";
 import { getStore } from "@netlify/blobs";
 import {
-  json, texto, numDe, ZONAS, PRIV, AVISO_PRIV, sha256, aleatorio, hashClave, iguales, listaTexto, streamAdjunto, GARANTIAS, FOTO_MAX, FOTOS_TRABAJO_MAX, TIPOS_FOTO, servirFoto,
+  json, texto, numDe, ZONAS, PRIV, AVISO_PRIV, sha256, aleatorio, hashClave, iguales, listaTexto, streamAdjunto, GARANTIAS, FOTO_MAX, FOTOS_TRABAJO_MAX, TIPOS_FOTO, servirFoto, metricasPros, DEST,
 } from "../lib/comun.mts";
 
 const db = getDatabase();
@@ -190,7 +190,20 @@ export default async (req: Request, context: any) => {
         AND (x.rubro IN (SELECT jsonb_array_elements_text(${JSON.stringify(pro.rubros)}::jsonb))
              OR (x.rubro LIKE 'Otro%' AND x.grupo IN (SELECT jsonb_array_elements_text(${JSON.stringify(pro.grupos)}::jsonb))))
       ORDER BY x.creado DESC LIMIT 100`;
-    return json(rows.filter((x: any) => !x.ofertado).map(pedidoParaPro));
+    let lista = rows.filter((x: any) => !x.ofertado);
+    const met = await metricasPros(db);
+    if (!met[pro.id]?.destacado) {
+      // Los destacados ven los pedidos nuevos unos minutos antes, solo si alguno cubre ese rubro y zona.
+      const dest = Object.values(met).filter((m: any) => m.destacado) as any[];
+      const limite = Date.now() - DEST.ventajaMin * 60000;
+      lista = lista.filter((x: any) => new Date(x.creado).getTime() <= limite || !dest.some((m) =>
+        (m.zonas ?? []).includes(x.zona) && ((m.rubros ?? []).includes(x.rubro) || (String(x.rubro ?? "").startsWith("Otro") && (m.grupos ?? []).includes(x.grupo)))));
+    }
+    return json(lista.map(pedidoParaPro));
+  }
+  if (req.method === "GET" && accion === "metricas") {
+    const m = (await metricasPros(db, [pro.id]))[pro.id] ?? { terminados: 0, promedio: null, resenas: 0, desistidos: 0, destacado: false };
+    return json({ terminados: m.terminados, promedio: m.promedio, resenas: m.resenas, desistidos: m.desistidos, destacado: m.destacado, criterios: DEST });
   }
 
   if (req.method === "GET" && accion === "ofertas") {
@@ -227,7 +240,7 @@ export default async (req: Request, context: any) => {
       const motivo = texto(b?.motivo, 300);
       if (motivo && PRIV.test(motivo)) return json({ error: AVISO_PRIV }, 422);
       await db.sql`UPDATE pedidos SET pro_id = NULL, precio_final = NULL, estado = 'buscando', actualizado = NOW() WHERE id = ${o.pid} AND pro_id = ${pro.id}`;
-      await db.sql`UPDATE ofertas SET retirada = TRUE WHERE id = ${o.id}`;
+      await db.sql`UPDATE ofertas SET retirada = TRUE, retirada_en = NOW() WHERE id = ${o.id}`;
       await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${o.id}, 'sis', ${`${nombre} avisó que no va a poder hacer el trabajo${motivo ? ": " + motivo : "."} Podés elegir a otro profesional.`})`;
       return json({ ok: true, estado: "buscando" });
     }

@@ -1,11 +1,11 @@
 import { getDatabase } from "@netlify/database";
-import { json, texto, numero, tokenValido, publico, PRIV, AVISO_PRIV, nombreCorto, cobertura, resumenPros, datosEstimacion, claveEstimacion, MOTIVOS } from "../lib/comun.mts";
+import { json, texto, numero, tokenValido, publico, PRIV, AVISO_PRIV, nombreCorto, cobertura, resumenPros, datosEstimacion, claveEstimacion, MOTIVOS, metricasPros } from "../lib/comun.mts";
 
 const db = getDatabase();
 
 async function ofertasDe(pedidoId: number) {
   const ofs = await db.sql`
-    SELECT o.id, o.monto, o.mensaje, o.creado, o.retirada, p.nombre, p.matricula, p.id AS pro_id, p.codigo, p.verif, p.urgencias,
+    SELECT o.id, o.monto, o.mensaje, o.creado, o.retirada, (SELECT creado FROM pedidos WHERE id = o.pedido_id) AS ped_creado, p.nombre, p.matricula, p.id AS pro_id, p.codigo, p.verif, p.urgencias,
       (SELECT COUNT(*) FROM pedidos x WHERE x.pro_id = p.id AND x.estado = 'terminado') AS trabajos
     FROM ofertas o JOIN profesionales p ON p.id = o.pro_id
     WHERE o.pedido_id = ${pedidoId} ORDER BY o.creado`;
@@ -14,8 +14,16 @@ async function ofertasDe(pedidoId: number) {
     ? await db.sql`SELECT oferta_id, autor, texto, creado FROM mensajes
         WHERE oferta_id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)::int) ORDER BY id`
     : [];
-  const res = await resumenPros(db, [...new Set(ofs.map((o: any) => o.pro_id as number))]);
+  const pids = [...new Set(ofs.map((o: any) => o.pro_id as number))] as number[];
+  const res = await resumenPros(db, pids);
+  const met = pids.length ? await metricasPros(db, pids) : {};
+  const puntaje = (o: any) => {
+    const m = met[o.pro_id], horas = Math.max(0, (new Date(o.creado).getTime() - new Date(o.ped_creado).getTime()) / 3600000);
+    return (m?.destacado ? 1000 : 0) + (m?.promedio ?? 3.5) * 20 + Math.min(m?.terminados ?? 0, 50) - Math.min(horas * 2, 40) - (o.retirada ? 5000 : 0);
+  };
+  ofs.sort((a: any, b: any) => puntaje(b) - puntaje(a));
   return ofs.map((o: any) => ({
+    destacado: !!met[o.pro_id]?.destacado,
     codigo: o.codigo, foto: res[o.pro_id]?.foto ?? null, promedio: res[o.pro_id]?.promedio ?? null, n_resenas: res[o.pro_id]?.resenas ?? 0,
     dni: !!o.verif?.dni, urgencias: !!o.urgencias,
     id: o.id, monto: o.monto, mensaje: o.mensaje, creado: o.creado, pro_id: o.pro_id, retirada: !!o.retirada,

@@ -131,3 +131,28 @@ export const claveEstimacion = (d: ReturnType<typeof datosEstimacion>) =>
   sha256(JSON.stringify([d.texto.toLowerCase().replace(/\s+/g, " "), d.servicio, d.zona, d.respuestas]));
 
 export const MOTIVOS = ["No recibí ofertas", "No vino el profesional", "Servicio incompleto", "Quiero cancelar", "Otra consulta"];
+
+// ---------- Profesionales destacados ----------
+export const DEST = { trabajos: 10, promedio: 4.5, meses: 3, ventajaMin: 10 };
+export type Metricas = { terminados: number; promedio: number | null; resenas: number; desistidos: number; destacado: boolean };
+// Métricas de los profesionales aprobados (todos, o los ids indicados).
+export async function metricasPros(db: any, ids?: number[]): Promise<Record<number, Metricas>> {
+  const filtro = ids ? JSON.stringify(ids) : null;
+  const rows = await db.sql`
+    SELECT p.id, p.rubros, p.grupos, p.zonas,
+      (SELECT COUNT(*) FROM pedidos x WHERE x.pro_id = p.id AND x.estado = 'terminado') AS terminados,
+      (SELECT AVG(r.estrellas)::float FROM resenas r WHERE r.pro_id = p.id AND r.oculta = FALSE) AS prom,
+      (SELECT COUNT(*) FROM resenas r WHERE r.pro_id = p.id AND r.oculta = FALSE) AS n_res,
+      (SELECT COUNT(*) FROM ofertas o WHERE o.pro_id = p.id AND o.retirada
+         AND COALESCE(o.retirada_en, o.creado) > NOW() - make_interval(months => ${DEST.meses})) AS desist
+    FROM profesionales p
+    WHERE p.estado = 'aprobado' AND (${filtro}::jsonb IS NULL OR p.id IN (SELECT jsonb_array_elements_text(${filtro}::jsonb)::int))`;
+  const out: Record<number, any> = {};
+  for (const r of rows) {
+    const prom = r.prom == null ? null : Math.round(Number(r.prom) * 10) / 10;
+    const m = { terminados: Number(r.terminados), promedio: prom, resenas: Number(r.n_res), desistidos: Number(r.desist) } as Metricas;
+    m.destacado = m.terminados >= DEST.trabajos && prom != null && prom >= DEST.promedio && m.desistidos === 0;
+    out[r.id] = Object.assign(m, { rubros: r.rubros, grupos: r.grupos, zonas: r.zonas });
+  }
+  return out;
+}

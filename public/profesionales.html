@@ -175,12 +175,24 @@ function panel(){
     document.getElementById("edt").addEventListener("click",()=>{formPerfil(document.getElementById("pf-pend"),()=>panel())});return;
   }
   app.innerHTML=`<div id="aviso"></div><h1>Hola, ${esc(perfil.nombre.split(" ")[0])}</h1><p class="note">${esc(perfil.rubros.join(", "))} · ${esc(perfil.zonas.join(", "))}</p>
-  <div class="card" id="act" style="margin-top:12px"></div>
+  <div class="card" id="act" style="margin-top:12px"></div><div class="card" id="dst" style="margin-top:12px" hidden></div>
   <div class="tabs" role="tablist"><button class="tab" role="tab" data-v="disponibles" type="button">Pedidos disponibles</button><button class="tab" role="tab" data-v="mias" type="button">Mis respuestas</button><button class="tab" role="tab" data-v="perfil" type="button">Mi perfil</button></div><div id="cont" class="list"><p class="note">Cargando…</p></div>
   <p class="note" style="margin-top:14px">Esta página busca pedidos nuevos cada 30 segundos y te avisa con sonido mientras la tengas abierta.</p>`;
   app.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{vista=b.dataset.v;pend=true;pintar(true)}));
   cache=null;vistos=null;base=true;pend=true;nuevos.clear();
-  pintarAct();vigilar();
+  pintarAct();vigilar();pintarDest();
+}
+async function pintarDest(){
+  const el=document.getElementById("dst");if(!el)return;
+  let m;try{m=await api("/api/pro/metricas")}catch(_){return}
+  const C=m.criterios,ok=v=>v?"✓":"–";
+  el.hidden=false;
+  el.innerHTML=m.destacado?`<b>★ Sos Profesional destacado.</b> <span class="note">Ves los pedidos nuevos ${C.ventajaMin} minutos antes que el resto, aparecés primero en las respuestas que ve el cliente y tu ficha muestra la insignia.</span>`
+    :`<b>Llegá a Profesional destacado</b> <span class="note">y vas a ver los pedidos nuevos ${C.ventajaMin} minutos antes, aparecer primero ante el cliente y mostrar la insignia en tu ficha.</span>
+    <ul style="margin:8px 0 0;padding-left:20px;line-height:1.7">
+      <li>${ok(m.terminados>=C.trabajos)} Trabajos terminados: <b>${m.terminados} de ${C.trabajos}</b></li>
+      <li>${ok(m.promedio!=null&&m.promedio>=C.promedio)} Promedio de reseñas: <b>${m.promedio==null?"todavía sin reseñas":m.promedio.toLocaleString("es-AR")+" estrellas"}</b> (mínimo ${String(C.promedio).replace(".",",")})</li>
+      <li>${ok(!m.desistidos)} Sin desistir de trabajos en los últimos ${C.meses} meses${m.desistidos?`: <b>desististe de ${m.desistidos}</b>`:""}</li></ul>`;
 }
 function adj(p){return p.adjuntos.length?`<div class="thumbs">${p.adjuntos.map((a,i)=>`<a href="#" data-src="/api/pro/adjunto/${p.id}/${esc(a.fid)}" data-v="${a.type.startsWith("video/")?1:""}" aria-label="Ver adjunto ${i+1}"><span class="note" style="display:grid;place-items:center;height:100%">${a.type.startsWith("video/")?"Video":"Foto"}</span></a>`).join("")}</div>`:""}
 async function cargarAdj(root){

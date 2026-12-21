@@ -101,7 +101,7 @@ async function cargar(){
     ${d.foto?`<img class="av" src="${foto(d.foto)}" alt="Foto de ${esc(d.nombre)}">`:`<div class="av" aria-hidden="true">${esc(d.nombre[0])}</div>`}
     <div><h1>${esc(d.nombre)}</h1><p class="sub">${esc(d.rubros.join(" · "))}</p>
       <div class="row">${tot?`${estrellas(d.promedio)} <b>${d.promedio.toLocaleString("es-AR",{minimumFractionDigits:1})}</b> <span class="note">(${tot} ${tot===1?"reseña":"reseñas"})</span>`:`<span class="note">Todavía sin reseñas</span>`}
-        ${d.verif.dni?`<span class="tag v">✓ Identidad verificada</span>`:""}</div>
+        ${d.verif.dni?`<span class="tag v">✓ Identidad verificada</span>`:""}${d.destacado?`<span class="tag o" title="10 o más trabajos terminados, promedio de 4,5 o más y sin desistir de trabajos">★ Profesional destacado</span>`:""}</div>
       <div class="row">${d.horario?`<span class="tag v">● ${esc(d.horario)}</span>`:""}${d.urgencias?`<span class="tag o">⚡ Acepta urgencias</span>`:""}
         <span class="tag g">${d.trabajos?`${d.trabajos} ${d.trabajos===1?"trabajo terminado":"trabajos terminados"} en Central`:"Nuevo en la plataforma"}</span><span class="tag g">En Central desde ${mes(d.desde)}</span></div>
     </div>

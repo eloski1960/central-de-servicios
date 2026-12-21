@@ -1,6 +1,6 @@
 import { getDatabase } from "@netlify/database";
 import { getStore } from "@netlify/blobs";
-import { json, nombreCorto, servirFoto, resumenPros, VERIFS } from "../lib/comun.mts";
+import { json, nombreCorto, servirFoto, resumenPros, VERIFS, metricasPros } from "../lib/comun.mts";
 
 const db = getDatabase();
 
@@ -27,6 +27,7 @@ export default async (req: Request, context: any) => {
   const verif: Record<string, boolean> = {};
   for (const k of VERIFS) verif[k] = !!p.verif?.[k];
   return json({
+    destacado: !!(await metricasPros(db, [p.id]))[p.id]?.destacado,
     codigo, nombre: nombreCorto(p.nombre), foto: res.foto, promedio: res.promedio, n_resenas: res.resenas,
     distribucion: [5, 4, 3, 2, 1].map((e) => Number(dist.find((d: any) => d.estrellas === e)?.n ?? 0)),
     rubros: p.rubros, grupos: p.grupos, zonas: p.zonas, sobre: p.sobre, garantia: p.garantia, horario: p.horario,

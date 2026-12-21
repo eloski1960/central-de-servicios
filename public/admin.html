@@ -140,7 +140,8 @@ new MutationObserver(()=>ojos(document)).observe(document.body,{childList:true,s
 const PEST={pendiente:"Por aprobar",aprobado:"Aprobado",rechazado:"Rechazado"};
 function listaPros(){
   app.innerHTML=tabs()+`<div class="bar"><button class="btn" id="re" type="button">Actualizar</button><span>${pros.length} profesionales</span></div><div class="list">${pros.length?pros.map(p=>`<article class="p"><div>
-    <h2>${esc(p.nombre)} <span class="tag">${PEST[p.estado]||esc(p.estado)}</span></h2>
+    <h2>${esc(p.nombre)} <span class="tag">${PEST[p.estado]||esc(p.estado)}</span>${p.metricas&&p.metricas.destacado?' <span class="tag" style="background:#FF7A00;color:#0A1A45">★ Destacado</span>':""}</h2>
+    ${p.metricas?`<div class="meta">${p.metricas.terminados} trabajos terminados · promedio ${p.metricas.promedio==null?"sin reseñas":p.metricas.promedio.toLocaleString("es-AR")} · desistió ${p.metricas.desistidos} en los últimos 3 meses</div>`:""}
     <div class="meta">${esc(p.email)} · WhatsApp ${esc(p.telefono)} · DNI ${esc(p.dni)} · desde ${new Date(p.creado).toLocaleDateString("es-AR")}</div>
     <p><b>Rubros:</b> ${esc(p.rubros.join(", ")||"—")}${(p.rubros_pend||[]).length?`<br><b style="color:#B54A00">Quiere sumar:</b> ${esc(p.rubros_pend.join(", "))} <button class="btn" data-rub="${p.id}" data-a="aprobar" type="button" style="min-height:34px;padding:0 12px">Aprobar rubros</button> <button class="btn alt" data-rub="${p.id}" data-a="rechazar" type="button" style="min-height:34px;padding:0 12px">Rechazar</button>`:""}<br><b>Zonas:</b> ${esc(p.zonas.join(", "))}${p.matricula?`<br><b>Matrícula:</b> ${esc(p.matricula)}`:""}</p>
     ${p.reset_pedido?`<p class="alerta">⚠ Pidió recuperar su contraseña ${hace(p.reset_pedido)}</p>`:""}
