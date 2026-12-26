@@ -1,4 +1,5 @@
 import { getDatabase } from "@netlify/database";
+import { mpListo, reembolsar, cobroPublico } from "../lib/cobros.mts";
 import { getStore } from "@netlify/blobs";
 import {
   json, texto, numDe, ZONAS, PRIV, AVISO_PRIV, sha256, aleatorio, hashClave, iguales, listaTexto, streamAdjunto, GARANTIAS, FOTO_MAX, FOTOS_TRABAJO_MAX, TIPOS_FOTO, servirFoto, metricasPros, DEST,
@@ -21,6 +22,7 @@ async function nuevaSesion(proId: number) {
 const perfil = (p: any) => ({
   nombre: p.nombre, email: p.email, telefono: p.telefono, matricula: p.matricula,
   rubros: p.rubros, grupos: p.grupos, zonas: p.zonas, estado: p.estado, rubros_pend: p.rubros_pend ?? [],
+  cobro_alias: p.cobro_alias ?? "", cobro_titular: p.cobro_titular ?? "",
   codigo: p.codigo, sobre: p.sobre ?? "", garantia: p.garantia ?? "", horario: p.horario ?? "", urgencias: !!p.urgencias, verif: p.verif ?? {},
 });
 const fotosStore = () => getStore({ name: "fotos", consistency: "strong" });
@@ -124,11 +126,13 @@ export default async (req: Request, context: any) => {
       activos = pares.filter(([n]) => actuales.includes(n));
       pend = pares.filter(([n]) => !actuales.includes(n));
     }
-    const cambioDatos = telefono !== pro.telefono || matricula !== pro.matricula;
+    const cobroAlias = texto(b?.cobro_alias, 60) || null, cobroTitular = texto(b?.cobro_titular, 80) || null;
+    if (cobroAlias && !/^([0-9]{22}|[a-zA-Z0-9.\-]{6,20})$/.test(cobroAlias.replace(/\s/g, ""))) return json({ error: "El alias tiene que tener entre 6 y 20 letras, números, puntos o guiones; el CBU o CVU, 22 números." }, 400);
+    const cambioDatos = telefono !== pro.telefono || matricula !== pro.matricula || (cobroAlias ?? null) !== (pro.cobro_alias ?? null);
     const [r] = await db.sql`UPDATE profesionales SET telefono = ${telefono}, matricula = ${matricula},
         rubros = ${JSON.stringify(uniq(activos.map((x) => x[0])))}::jsonb, grupos = ${JSON.stringify(uniq(activos.map((x) => x[1])))}::jsonb,
         rubros_pend = ${JSON.stringify(uniq(pend.map((x) => x[0])))}::jsonb, grupos_pend = ${JSON.stringify(uniq(pend.map((x) => x[1])))}::jsonb,
-        zonas = ${JSON.stringify(zonas)}::jsonb, sobre = ${sobre}, horario = ${horario}, garantia = ${garantia}, urgencias = ${!!b?.urgencias},
+        zonas = ${JSON.stringify(zonas)}::jsonb, sobre = ${sobre}, horario = ${horario}, cobro_alias = ${cobroAlias ? cobroAlias.replace(/\s/g, "") : null}, cobro_titular = ${cobroTitular}, garantia = ${garantia}, urgencias = ${!!b?.urgencias},
         cambios = CASE WHEN ${cambioDatos || pend.length > 0} THEN NOW() ELSE cambios END
       WHERE id = ${pro.id} RETURNING *`;
     if (b?.clave_nueva) {
@@ -219,6 +223,8 @@ export default async (req: Request, context: any) => {
     return json(ofs.map((o: any) => ({
       oferta_id: o.oferta_id, monto: o.monto, mensaje: o.mensaje,
       pedido: pedidoParaPro({ ...o, id: o.pid }),
+      cobro: o.pro_id === pro.id && !o.retirada ? { ...cobroPublico(o), a_pagar: o.a_pagar_pro ?? null, comision_pct: o.comision_pct == null ? null : Number(o.comision_pct), activo: mpListo(),
+        cliente: o.pago_estado === "aprobado" ? { nombre: o.cliente_nombre, tel: o.cliente_tel, email: o.cliente_email } : null } : null,
       resultado: o.retirada ? "retirada" : o.pro_id === pro.id ? "elegido" : o.pro_id ? "otro" : o.estado === "cancelado" ? "cancelado" : "pendiente",
       mensajes: msgs.filter((m: any) => m.oferta_id === o.oferta_id).map((m: any) => ({ autor: m.autor, texto: m.texto, creado: m.creado })),
     })));
@@ -227,7 +233,7 @@ export default async (req: Request, context: any) => {
   if (req.method === "POST" && accion === "estado") {
     let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
     const acc = String(b?.accion ?? "");
-    const [o] = await db.sql`SELECT o.id, x.id AS pid, x.estado FROM ofertas o JOIN pedidos x ON x.id = o.pedido_id
+    const [o] = await db.sql`SELECT o.id, x.id AS pid, x.estado, x.pago_estado, x.pago_id FROM ofertas o JOIN pedidos x ON x.id = o.pedido_id
       WHERE o.id = ${Number(b?.oferta_id) || 0} AND o.pro_id = ${pro.id} AND x.pro_id = ${pro.id} AND o.retirada = FALSE`;
     if (!o) return json({ error: "Este trabajo no está asignado a vos" }, 404);
     const nombre = pro.nombre.trim().split(/\s+/)[0];
@@ -239,7 +245,14 @@ export default async (req: Request, context: any) => {
       if (o.estado !== "asignado") return json({ error: "Solo podés desistir antes de empezar el trabajo. Escribile a Central de Servicios." }, 409);
       const motivo = texto(b?.motivo, 300);
       if (motivo && PRIV.test(motivo)) return json({ error: AVISO_PRIV }, 422);
-      await db.sql`UPDATE pedidos SET pro_id = NULL, precio_final = NULL, estado = 'buscando', actualizado = NOW() WHERE id = ${o.pid} AND pro_id = ${pro.id}`;
+      let devuelto = false;
+      if (o.pago_estado === "aprobado") {
+        try { await reembolsar(o.pago_id); devuelto = true; }
+        catch (e: any) { console.error("mp reembolso desistir", e?.status, e?.message); return json({ error: "El cliente ya pagó y no pudimos devolverle el dinero automáticamente. Escribile a Central de Servicios." }, 502); }
+        await db.sql`UPDATE pedidos SET reembolso = monto_pagado, reembolsado_en = NOW() WHERE id = ${o.pid}`;
+      }
+      await db.sql`UPDATE pedidos SET pro_id = NULL, precio_final = NULL, estado = 'buscando', actualizado = NOW(),
+        pago_estado = ${devuelto ? "reembolsado" : null}, monto_cobrar = NULL, descuento = 0, pago_pref = NULL WHERE id = ${o.pid} AND pro_id = ${pro.id}`;
       await db.sql`UPDATE ofertas SET retirada = TRUE, retirada_en = NOW() WHERE id = ${o.id}`;
       await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${o.id}, 'sis', ${`${nombre} avisó que no va a poder hacer el trabajo${motivo ? ": " + motivo : "."} Podés elegir a otro profesional.`})`;
       return json({ ok: true, estado: "buscando" });
@@ -247,7 +260,8 @@ export default async (req: Request, context: any) => {
     const paso = pasos[acc];
     if (!paso) return json({ error: "Acción inválida" }, 400);
     if (!paso[0].includes(o.estado)) return json({ error: "El trabajo ya cambió de estado. Actualizá la página." }, 409);
-    await db.sql`UPDATE pedidos SET estado = ${paso[1]}, actualizado = NOW() WHERE id = ${o.pid} AND pro_id = ${pro.id}`;
+    if (mpListo() && o.pago_estado !== "aprobado") return json({ error: "Esperá a que el cliente pague: te avisamos apenas se acredite." }, 409);
+    await db.sql`UPDATE pedidos SET estado = ${paso[1]}, actualizado = NOW(), terminado_en = CASE WHEN ${paso[1]} = 'terminado' THEN NOW() ELSE terminado_en END WHERE id = ${o.pid} AND pro_id = ${pro.id}`;
     await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${o.id}, 'sis', ${paso[2]})`;
     return json({ ok: true, estado: paso[1] });
   }
@@ -291,11 +305,11 @@ export default async (req: Request, context: any) => {
     let b: any; try { b = await req.json(); } catch { return json({ error: "Mensaje inválido" }, 400); }
     const t = texto(b?.texto, 600);
     if (!t) return json({ error: "Escribí un mensaje" }, 400);
-    if (PRIV.test(t)) return json({ error: AVISO_PRIV }, 422);
-    const [o] = await db.sql`SELECT o.id FROM ofertas o JOIN pedidos x ON x.id = o.pedido_id
+    const [o] = await db.sql`SELECT o.id, x.pago_estado FROM ofertas o JOIN pedidos x ON x.id = o.pedido_id
       WHERE o.id = ${Number(b?.oferta_id) || 0} AND o.pro_id = ${pro.id} AND x.estado <> 'cancelado' AND o.retirada = FALSE
         AND (x.pro_id IS NULL OR x.pro_id = ${pro.id})`;
     if (!o) return json({ error: "Esta conversación ya está cerrada" }, 404);
+    if (o.pago_estado !== "aprobado" && PRIV.test(t)) return json({ error: AVISO_PRIV }, 422);
     await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${o.id}, 'pro', ${t})`;
     return json({ ok: true }, 201);
   }

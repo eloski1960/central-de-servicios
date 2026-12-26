@@ -52,6 +52,7 @@ legend{font-weight:700;padding:0 6px}
 .pwv{position:relative;display:block}.pwv input{width:100%;padding-right:96px}.ojo{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:36px;min-width:80px;border-radius:8px;border:1px solid var(--line);background:var(--tint);color:inherit;font:700 14px "Open Sans",sans-serif;cursor:pointer}
 .acts{display:flex;flex-wrap:wrap;gap:8px}.acts.est{margin:10px 0 4px}
 .fil{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.chipf{min-height:40px;padding:0 14px;border-radius:20px;border:2px solid var(--line);background:var(--card);color:inherit;font:600 14px "Open Sans",sans-serif;cursor:pointer}.chipf[aria-pressed=true]{background:#0A1A45;border-color:#0A1A45;color:#fff}
+.pg{margin:8px 0;padding:10px 12px;border-radius:10px;font-size:15px;line-height:1.5}.pg.esp{background:light-dark(#fff1e3,#3d2511)}.pg.ok{background:light-dark(#e4f5e9,#143522)}.pg a{color:inherit;font-weight:700}
 .pm .adm{background:light-dark(#fff1e3,#3d2511);color:light-dark(#5a2b00,#ffe1c2);border-left:4px solid #FF7A00;align-self:stretch;max-width:100%}
 .tag.o{background:#fff1e0;color:#8a3a00}.acts .btn{flex:1 1 auto}
 .cnt{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:#FF7A00;color:#0A1A45;font-size:13px;font-weight:800}
@@ -205,6 +206,24 @@ function resumen(p){
   return `<h3>N.º ${esc(p.num)} · ${esc(p.servicio||p.rubro)}</h3><div class="meta">${esc(p.zona)} · ${esc(p.cuando||"")} · ${new Date(p.creado).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})}</div>
   <p>${esc(p.texto)}</p>${p.respuestas.length?`<ul>${p.respuestas.map(r=>`<li>${esc(r[0])} <b>${esc(r[1])}</b></li>`).join("")}</ul>`:""}${adj(p)}`;
 }
+function cobroPro(o,k){
+  const c=o.cobro;if(!c||o.resultado!=="elegido")return "";
+  const fecha=t=>new Date(t).toLocaleString("es-AR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
+  let h="";
+  if(!c.activo)h=`<p class="note">El cobro con Mercado Pago todavía no está activado: Central de Servicios coordina el pago con vos.</p>`;
+  else if(c.pago==="reembolsado")h=`<p class="note">Se le devolvió el pago al cliente.</p>`;
+  else if(c.pago!=="aprobado")h=`<p class="pg esp"><b>Esperando el pago del cliente.</b> Te avisamos apenas se acredite; recién ahí ven los datos de contacto y podés empezar.</p>`;
+  else{
+    const cl=c.cliente,tel=cl?String(cl.tel||"").replace(/\D/g,""):"";
+    h=`<div class="pg ok"><b>✓ El cliente pagó. Central de Servicios retiene el pago.</b>${cl?`<br>Cliente: <b>${esc(cl.nombre)}</b> · <a href="https://wa.me/549${tel}" target="_blank" rel="noopener">WhatsApp ${esc(cl.tel)}</a>`:""}
+      ${c.liquidado_en?`<br><b>Te transferimos $${Number(c.a_pagar).toLocaleString("es-AR")}</b> el ${fecha(c.liquidado_en)}.`
+        :c.liberado_en?`<br><b>Pago liberado:</b> te vamos a transferir $${Number(c.a_pagar).toLocaleString("es-AR")} (comisión ${String(c.comision_pct).replace(".",",")}%)${perfil.cobro_alias?` a ${esc(perfil.cobro_alias)}`:""}.`
+        :c.reclamo_en?`<br>El cliente hizo un reclamo: Central de Servicios lo revisa con ustedes.`
+        :c.libera_auto?`<br>Se libera cuando el cliente confirme, o solo el ${fecha(c.libera_auto)}.`:""}</div>
+      ${!perfil.cobro_alias&&!c.liquidado_en?`<p class="err">Cargá tu alias o CBU en "Mi perfil" para que podamos transferirte.</p>`:""}`;
+  }
+  return h;
+}
 /* ---------- Mi perfil ---------- */
 function formPerfil(cont,listo){
   const P=perfil,act=new Set(P.rubros),pe=new Set(P.rubros_pend||[]);
@@ -235,6 +254,12 @@ function formPerfil(cont,listo){
       <label>Días y horario<input name="horario" maxlength="80" placeholder="Ej.: Lunes a sábado de 8 a 18 h" value="${esc(P.horario||"")}"></label>
     </div>
     <div class="chk"><label><input type="checkbox" name="urgencias" ${P.urgencias?"checked":""}>Acepto trabajos urgentes</label></div>
+    <h2>¿Dónde te pagamos?</h2>
+    <p class="note" style="margin-top:-8px">Cuando el cliente confirma el trabajo (o a las 72 horas de terminado, sin reclamo), Central de Servicios te transfiere tu parte a esta cuenta.</p>
+    <div class="grid">
+      <label>Alias, CBU o CVU<input name="cobro_alias" maxlength="60" placeholder="Ej.: aldo.pintor.mp" value="${esc(P.cobro_alias||"")}"></label>
+      <label>Titular de la cuenta<input name="cobro_titular" maxlength="80" placeholder="Como figura en el banco o billetera" value="${esc(P.cobro_titular||"")}"></label>
+    </div>
     <h2>¿Qué trabajos hacés?</h2>
     ${P.estado==="aprobado"?`<p class="note">Los trabajos que sumes quedan esperando la aprobación de Central de Servicios, para validar experiencia o matrícula. Los que saques dejan de llegarte enseguida.</p>`:""}
     ${Object.values(CAT).map(g=>`<fieldset><legend>${esc(g.n)}</legend><div class="chk">${g.r.map(n=>`<label><input type="checkbox" name="rubro" value="${esc(n)}" data-g="${esc(g.n)}" ${act.has(n)||pe.has(n)?"checked":""}>${esc(n)}${pe.has(n)?' <span class="tag">Esperando aprobación</span>':""}</label>`).join("")}</div></fieldset>`).join("")}
@@ -259,7 +284,7 @@ function formPerfil(cont,listo){
     for(const [k,n] of [["sobre","Sobre mí"],["horario","Días y horario"]])if(PRIV.test(f.elements[k].value)){er.textContent=`${n}: no pongas teléfonos, emails, redes ni links.`;return}
     if(f.elements.clave_nueva.value&&!f.elements.clave_actual.value){er.textContent="Para cambiar la contraseña, escribí también la actual.";return}
     b.disabled=true;
-    try{const d=await api("/api/pro/perfil",{method:"POST",body:JSON.stringify({telefono:f.elements.telefono.value,matricula:f.elements.matricula.value,rubros:rub,zonas:zon,sobre:f.elements.sobre.value,garantia:f.elements.garantia.value,horario:f.elements.horario.value,urgencias:f.elements.urgencias.checked,clave_actual:f.elements.clave_actual.value||undefined,clave_nueva:f.elements.clave_nueva.value||undefined})});
+    try{const d=await api("/api/pro/perfil",{method:"POST",body:JSON.stringify({telefono:f.elements.telefono.value,matricula:f.elements.matricula.value,rubros:rub,zonas:zon,sobre:f.elements.sobre.value,cobro_alias:f.elements.cobro_alias.value,cobro_titular:f.elements.cobro_titular.value,garantia:f.elements.garantia.value,horario:f.elements.horario.value,urgencias:f.elements.urgencias.checked,clave_actual:f.elements.clave_actual.value||undefined,clave_nueva:f.elements.clave_nueva.value||undefined})});
       perfil=d.perfil;const sub=app.querySelector("h1+.note");if(sub)sub.textContent=perfil.rubros.join(", ")+" · "+perfil.zonas.join(", ");
       if(listo)return listo();
       formPerfil(cont,null);cont.querySelector(".ok").textContent=d.pendientes.length?`Guardado. ${d.pendientes.join(", ")}: esperando aprobación de Central de Servicios.`:"Guardado.";cache=null;vigilar()}
@@ -303,7 +328,7 @@ function avisar(txt){
   sonar();
   const n=nuevos.size;document.title=(n?`(${n}) `:"")+"Profesionales · Central de Servicios";
   const a=document.getElementById("aviso");if(a){a.innerHTML=`<div class="aviso" role="alert"><span>${esc(txt)}</span><button type="button">Ver</button></div>`;
-    a.querySelector("button").addEventListener("click",()=>{vista=/mensaje|eligió/.test(txt)?"mias":"disponibles";a.innerHTML="";pend=true;pintar(true);window.scrollTo({top:0,behavior:"smooth"})})}
+    a.querySelector("button").addEventListener("click",()=>{vista=/mensaje|eligió|pagó|pago/.test(txt)?"mias":"disponibles";a.innerHTML="";pend=true;pintar(true);window.scrollTo({top:0,behavior:"smooth"})})}
   try{if("Notification" in window&&Notification.permission==="granted"&&document.visibilityState==="hidden"){const n=new Notification("Central de Servicios",{body:txt,tag:"cs-pro",renotify:true});n.onclick=()=>{window.focus();n.close()}}}catch(_){}
 }
 let seq=0;
@@ -312,13 +337,17 @@ async function vigilar(){
   try{
     const [ps,os]=await Promise.all([api("/api/pro/pedidos"),api("/api/pro/ofertas")]);
     if(yo!==seq)return;
-    const firma=o=>o.oferta_id+":"+o.mensajes.filter(m=>m.autor==="cli"||m.autor==="adm").length+":"+o.resultado;
+    const firma=o=>o.oferta_id+":"+o.mensajes.filter(m=>m.autor==="cli"||m.autor==="adm").length+":"+o.resultado+":"+(o.cobro&&o.cobro.pago||"")+":"+(o.cobro&&o.cobro.liberado_en?"L":"");
     const ahora={p:new Set(ps.map(p=>p.id)),o:new Map(os.map(o=>[o.oferta_id,firma(o)]))};
     if(vistos&&!base){
       const np=ps.filter(p=>!vistos.p.has(p.id));np.forEach(p=>nuevos.add(p.id));
       const cm=os.filter(o=>vistos.o.has(o.oferta_id)&&vistos.o.get(o.oferta_id)!==ahora.o.get(o.oferta_id));
       const eleg=cm.find(o=>o.resultado==="elegido"&&!String(vistos.o.get(o.oferta_id)).endsWith(":elegido"));
+      const pago=cm.find(o=>o.cobro&&o.cobro.pago==="aprobado"&&!String(vistos.o.get(o.oferta_id)).includes(":aprobado"));
+      const lib=cm.find(o=>o.cobro&&o.cobro.liberado_en&&!String(vistos.o.get(o.oferta_id)).endsWith(":L"));
       if(eleg)avisar(`¡El cliente te eligió para el pedido N.º ${eleg.pedido.num}!`);
+      else if(pago)avisar(`¡El cliente pagó el pedido N.º ${pago.pedido.num}! Ya podés ver sus datos y coordinar.`);
+      else if(lib)avisar(`Se liberó el pago del pedido N.º ${lib.pedido.num}.`);
       else if(np.length)avisar(np.length===1?`Pedido nuevo: ${np[0].servicio||np[0].rubro} en ${np[0].zona}`:`${np.length} pedidos nuevos para vos`);
       else if(cm.length){const ul=cm[0].mensajes.filter(m=>m.autor==="cli"||m.autor==="adm").pop();avisar(`Nuevo mensaje de ${ul&&ul.autor==="adm"?"Central de Servicios":"un cliente"} (pedido N.º ${cm[0].pedido.num})`)}
     }
@@ -368,8 +397,8 @@ function pintar(fz){
     c.innerHTML=`<div class="fil" role="group" aria-label="Filtrar mis respuestas">${FIL.map(([k,t])=>{const n=k==="todos"?todos.length:todos.filter(o=>grupo(o)===k).length;return `<button type="button" class="chipf" data-f="${k}" aria-pressed="${filtroMias===k}">${t} <b>${n}</b></button>`}).join("")}</div>`+
     (os.length?os.map(o=>{const k=clave(o),cerr=["otro","cancelado","retirada","terminado"].includes(k);return `<article class="card ped">${resumen(o.pedido)}
       <div><span class="tag ${ET[k][0]}">${ET[k][1]}</span> <span class="price">${o.monto==null?"Sin valor todavía":(o.resultado==="elegido"?"Valor acordado: ":"Tu valor: ")+money(o.monto)}</span></div>
-      ${k==="asignado"?`<div class="acts est" data-id="${o.oferta_id}"><button class="btn" type="button" data-a="empezar">Empecé el trabajo</button><button class="btn ghost" type="button" data-a="desistir">No voy a poder hacerlo</button></div>
-        <p class="note">Coordiná con el cliente por el chat. El pago y el intercambio de datos de contacto se habilitan en la próxima etapa.</p>`:""}
+      ${cobroPro(o,k)}
+      ${k==="asignado"?`<div class="acts est" data-id="${o.oferta_id}">${!o.cobro||!o.cobro.activo||o.cobro.pago==="aprobado"?`<button class="btn" type="button" data-a="empezar">Empecé el trabajo</button>`:""}<button class="btn ghost" type="button" data-a="desistir">No voy a poder hacerlo</button></div>`:""}
       ${k==="en_curso"?`<div class="acts est" data-id="${o.oferta_id}"><button class="btn" type="button" data-a="terminar">Terminé el trabajo</button></div>`:""}
       <div class="pm">${o.mensajes.map(m=>burbuja(m)).join("")}</div>
       ${o.resultado==="pendiente"?`<form class="pf vm" data-id="${o.oferta_id}"><input data-k="v${o.oferta_id}" name="v" inputmode="numeric" aria-label="${o.monto==null?"Tu valor":"Nuevo valor"}" placeholder="${o.monto==null?"Pasale tu valor en pesos":"Cambiar mi valor (en pesos)"}" value="${esc(borr["v"+o.oferta_id]||"")}"><button class="btn ghost" type="submit">${o.monto==null?"Pasar valor":"Cambiar valor"}</button></form>`:""}

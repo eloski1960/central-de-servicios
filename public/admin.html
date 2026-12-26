@@ -40,6 +40,7 @@ input,select,textarea{min-height:40px;padding:6px 10px;border:2px solid var(--li
 .rp{display:grid;gap:6px;margin-top:6px}.rp textarea{width:100%}
 .btn.del{background:transparent;color:#b42318;border:2px solid #b42318;margin-top:6px}
 .pwv{position:relative;display:block}.pwv input{width:100%;padding-right:96px}.ojo{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:36px;min-width:80px;border-radius:8px;border:1px solid #D9E0EC;background:#F3F6FB;color:#0A1A45;font:700 14px "Open Sans",sans-serif;cursor:pointer}
+.sub{font:800 18px Montserrat,sans-serif;margin:18px 0 8px}
 .mod{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .side{display:grid;gap:8px;align-content:start}
 .msg{color:#b42318;font-weight:600}
@@ -65,7 +66,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const money=n=>n==null?"A cotizar":"$"+Math.round(n).toLocaleString("es-AR");
 const app=document.getElementById("app");
 let key="";try{key=sessionStorage.getItem("cs-admin")||""}catch(_){}
-let pedidos=[],pros=[],fotos=[],resenas=[],filtro="",orden="atencion",tab="pedidos";
+let cobros={retenidos:[],a_liquidar:[],liquidados:[],reembolsados:[],activo:false},pedidos=[],pros=[],fotos=[],resenas=[],filtro="",orden="atencion",tab="pedidos";
 async function api(path,opt={}){
   const r=await fetch(path,{...opt,headers:{"x-admin-key":key,"content-type":"application/json",...(opt.headers||{})}});
   const d=await r.json().catch(()=>({}));
@@ -73,7 +74,7 @@ async function api(path,opt={}){
   return d;
 }
 async function cargar(){
-  try{[pedidos,pros,fotos,resenas]=await Promise.all([api("/api/admin/pedidos"),api("/api/admin/profesionales"),api("/api/admin/fotos"),api("/api/admin/resenas")]);document.getElementById("out").hidden=false;mostrar()}
+  try{[pedidos,pros,fotos,resenas,cobros]=await Promise.all([api("/api/admin/pedidos"),api("/api/admin/profesionales"),api("/api/admin/fotos"),api("/api/admin/resenas"),api("/api/admin/cobros")]);document.getElementById("out").hidden=false;mostrar()}
   catch(e){if(e.status===401||e.status===503){try{sessionStorage.removeItem("cs-admin")}catch(_){}key="";loginView(e.message)}else app.innerHTML=`<p class="msg">${esc(e.message)}</p>`}
 }
 function loginView(err){
@@ -115,8 +116,36 @@ async function conv(d){
     try{await api("/api/admin/pedidos/"+num,{method:"POST",body:JSON.stringify(f.dataset.k==="of"?{oferta_id:+f.dataset.of,texto:t}:{texto:t})});
       if(f.dataset.k==="sop"){const p=pedidos.find(q=>q.num==num);if(p){p.sop_pend=0;p.n_sop++}}conv(d)}catch(x){st.textContent=x.message}}));
 }
-function tabs(){const nf=fotos.filter(x=>x.estado==="pendiente").length,np=pros.filter(x=>x.estado==="pendiente"||(x.rubros_pend||[]).length||x.reset_pedido).length;return `<div class="bar"><button class="btn ${tab==="pedidos"?"":"alt"}" data-t="pedidos" type="button">Pedidos (${pedidos.length})</button><button class="btn ${tab==="pros"?"":"alt"}" data-t="pros" type="button">Profesionales${np?` · ${np} por aprobar`:""}</button><button class="btn ${tab==="mod"?"":"alt"}" data-t="mod" type="button">Moderación${nf?` · ${nf} fotos por revisar`:""}</button></div>`}
-function mostrar(){tab==="pedidos"?lista():tab==="pros"?listaPros():listaMod()}
+function tabs(){const nf=fotos.filter(x=>x.estado==="pendiente").length,np=pros.filter(x=>x.estado==="pendiente"||(x.rubros_pend||[]).length||x.reset_pedido).length;return `<div class="bar"><button class="btn ${tab==="pedidos"?"":"alt"}" data-t="pedidos" type="button">Pedidos (${pedidos.length})</button><button class="btn ${tab==="pros"?"":"alt"}" data-t="pros" type="button">Profesionales${np?` · ${np} por aprobar`:""}</button><button class="btn ${tab==="cobros"?"":"alt"}" data-t="cobros" type="button">Cobros${cobros.a_liquidar.length?` · ${cobros.a_liquidar.length} a liquidar`:""}</button><button class="btn ${tab==="mod"?"":"alt"}" data-t="mod" type="button">Moderación${nf?` · ${nf} fotos por revisar`:""}</button></div>`}
+function mostrar(){tab==="pedidos"?lista():tab==="pros"?listaPros():tab==="cobros"?listaCobros():listaMod()}
+function listaCobros(){
+  const suma=(l,k)=>l.reduce((a,x)=>a+Number(x[k]||0),0),fch=t=>t?new Date(t).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"}):"";
+  const R=cobros.retenidos,L=cobros.a_liquidar,Q=cobros.liquidados,D=cobros.reembolsados;
+  const fila=(x,acc)=>`<article class="p"><div><h2>N.º ${esc(x.num)} · ${esc(x.servicio||"")} · ${money(x.monto_pagado)}</h2>
+    <div class="meta">Cliente: ${esc(x.cliente_nombre||"")} · ${esc(x.cliente_email||"")} · ${esc(x.cliente_tel||"")} · pagó el ${fch(x.pagado_en)}${x.descuento?` · descuento ${money(x.descuento)}`:""}</div>
+    <div class="meta">Profesional: ${esc(x.pro_nombre||"—")}${x.pro_tel?` · ${esc(x.pro_tel)}`:""} · estado del trabajo: ${esc(EST[x.estado]||x.estado)}</div>
+    ${x.reclamo_en?`<p class="alerta">⚠ El cliente hizo un reclamo el ${fch(x.reclamo_en)}: el pago no se libera solo</p>`:""}
+    ${x.libera_auto&&!x.liberado_en?`<div class="meta">Se libera solo el ${fch(x.libera_auto)} si no hay reclamo.</div>`:""}
+    ${x.liberado_en?`<div class="meta">Liberado el ${fch(x.liberado_en)} (${x.liberado_por==="cliente"?"lo confirmó el cliente":x.liberado_por==="automatico"?"automático a las 72 h":"por Central"}) · comisión ${String(x.comision_pct).replace(".",",")}%</div>
+      <p><b>Transferir ${money(x.a_pagar_pro)}</b> a ${x.cobro_alias?`<b>${esc(x.cobro_alias)}</b>${x.cobro_titular?` (${esc(x.cobro_titular)})`:""}`:'<span style="color:#b42318">el profesional todavía no cargó su alias o CBU</span>'}</p>`:""}
+    ${x.liquidado_en?`<div class="meta">Liquidado el ${fch(x.liquidado_en)}${x.liquidacion_ref?` · ${esc(x.liquidacion_ref)}`:""}</div>`:""}
+    ${x.reembolso?`<div class="meta">Devuelto al cliente: ${money(x.reembolso)}</div>`:""}
+    <div class="bar" style="margin-top:6px">${acc}</div><p class="ok" data-c="${esc(x.num)}"></p></div></article>`;
+  app.innerHTML=tabs()+`${cobros.activo?"":`<p class="alerta">El cobro con Mercado Pago no está activado: falta cargar la variable MP_ACCESS_TOKEN en Netlify.</p>`}
+  <div class="bar"><button class="btn" id="re" type="button">Actualizar</button><span>Retenido: <b>${money(suma(R,"monto_pagado"))}</b> · A transferir a profesionales: <b>${money(suma(L,"a_pagar_pro"))}</b></span></div>
+  <h2 class="sub">A liquidar (${L.length})</h2><div class="list">${L.map(x=>fila(x,`<input data-ref="${esc(x.num)}" placeholder="N.º de operación (opcional)" maxlength="120"><button class="btn" type="button" data-liq="${esc(x.num)}">Ya le transferí</button>`)).join("")||'<p class="meta">No hay pagos para transferir.</p>'}</div>
+  <h2 class="sub">Pagos retenidos (${R.length})</h2><div class="list">${R.map(x=>fila(x,`<button class="btn alt" type="button" data-lib="${esc(x.num)}">Liberar ahora</button><input data-mto="${esc(x.num)}" inputmode="numeric" placeholder="Monto a devolver (vacío = todo)"><button class="btn del" type="button" data-dev="${esc(x.num)}">Devolver al cliente</button>`)).join("")||'<p class="meta">No hay pagos retenidos.</p>'}</div>
+  <h2 class="sub">Liquidados</h2><div class="list">${Q.map(x=>fila(x,"")).join("")||'<p class="meta">Todavía no hay.</p>'}</div>
+  <h2 class="sub">Devueltos</h2><div class="list">${D.map(x=>fila(x,"")).join("")||'<p class="meta">Ninguno.</p>'}</div>`;
+  bindTabs();document.getElementById("re").addEventListener("click",cargar);
+  const act=async(b,num,body,conf)=>{if(conf&&!b.dataset.ok){b.dataset.ok="1";b.textContent=conf;return}
+    b.disabled=true;const st=app.querySelector(`[data-c="${num}"]`);st.textContent="Procesando…";
+    try{await api("/api/admin/cobros/"+num,{method:"POST",body:JSON.stringify(body)});cobros=await api("/api/admin/cobros");listaCobros()}catch(e){b.disabled=false;st.textContent=e.message}};
+  app.querySelectorAll("[data-liq]").forEach(b=>b.addEventListener("click",()=>act(b,b.dataset.liq,{accion:"liquidar",ref:app.querySelector(`[data-ref="${b.dataset.liq}"]`).value})));
+  app.querySelectorAll("[data-lib]").forEach(b=>b.addEventListener("click",()=>act(b,b.dataset.lib,{accion:"liberar"},"¿Seguro? Tocá de nuevo para liberar")));
+  app.querySelectorAll("[data-dev]").forEach(b=>b.addEventListener("click",()=>{const v=Number(String(app.querySelector(`[data-mto="${b.dataset.dev}"]`).value).replace(/\D/g,""))||undefined;
+    act(b,b.dataset.dev,{accion:"reembolsar",monto:v},`¿Seguro? Se devuelve ${v?money(v):"todo"} por Mercado Pago. Tocá de nuevo`)}));
+}
 function bindTabs(){app.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.t;mostrar()}))}
 function listaMod(){
   const FE={pendiente:"Por revisar",aprobada:"Publicada",rechazada:"Rechazada"};
@@ -171,6 +200,8 @@ const horas=t=>(Date.now()-new Date(t))/3600000;
 function alertas(p){
   const a=[];
   if(p.sop_pend)a.push("El cliente le escribió a Central y espera respuesta");
+  if(p.reclamo_en&&!p.liberado_en&&p.pago==="aprobado")a.push("Reclamo del cliente: el pago está retenido hasta que lo resuelvas (pestaña Cobros)");
+  if(p.liberado_en&&!p.liquidado_en)a.push("Pago liberado: falta transferirle al profesional (pestaña Cobros)");
   if(["recibido","buscando"].includes(p.estado)&&!p.n_ofertas&&horas(p.creado)>2)a.push(`Sin respuestas de profesionales desde ${hace(p.creado)}`);
   if(["recibido","buscando"].includes(p.estado)&&p.n_ofertas&&horas(p.actualizado)>24)a.push(`Tiene respuestas, pero no hay movimiento desde ${hace(p.actualizado)}`);
   if(p.estado==="asignado"&&horas(p.actualizado)>48)a.push(`Asignado ${hace(p.actualizado)} y el profesional no marcó el inicio`);
@@ -185,6 +216,7 @@ function card(p){
   <div class="meta">${esc(p.grupo)} · ${esc(p.zona)} · ${esc(p.cuando)} · ${esc(fecha)}</div>
   <div class="meta">Enviado ${hace(p.creado)} · último cambio de estado ${hace(p.actualizado)}${p.ult_msg?` · último mensaje en el chat ${hace(p.ult_msg)}`:""}</div>
   ${alertas(p).map(x=>`<p class="alerta">⚠ ${esc(x)}</p>`).join("")}
+  ${p.pago?`<div class="meta"><b>Pago:</b> ${p.pago==="aprobado"?`${money(p.monto_pagado)} pagado${p.liquidado_en?" · liquidado":p.liberado_en?" · liberado, falta transferir":" · retenido"}`:p.pago==="pendiente"?"el cliente inició el pago":p.pago==="reembolsado"?`devuelto ${money(p.reembolso)}`:esc(p.pago)}${p.cliente_nombre?` · ${esc(p.cliente_nombre)}`:""}</div>`:""}
   <p>${esc(p.texto)}</p>
   ${p.respuestas.length?`<ul>${p.respuestas.map(r=>`<li>${esc(r[0])} <b>${esc(r[1])}</b></li>`).join("")}</ul>`:""}
   <div class="price">${p.precio_final==null&&p.precio==null&&p.estimacion?`<small style="font-size:12px;font-weight:600;display:block">Web</small>${money(p.estimacion.min)} a ${money(p.estimacion.max)}`:money(p.precio_final??p.precio)}${p.visita?' <span class="tag">Visita</span>':""}</div>

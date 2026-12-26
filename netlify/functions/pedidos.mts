@@ -1,5 +1,6 @@
 import { getDatabase } from "@netlify/database";
 import { json, texto, numero, tokenValido, publico, PRIV, AVISO_PRIV, nombreCorto, cobertura, resumenPros, datosEstimacion, claveEstimacion, MOTIVOS, metricasPros } from "../lib/comun.mts";
+import { mpListo, normEmail, normTel, beneficioPara, crearPreferencia, consultarPago, aplicarPago, reembolsar, liberar, cobroPublico, BENEFICIO } from "../lib/cobros.mts";
 
 const db = getDatabase();
 
@@ -45,7 +46,53 @@ export default async (req: Request, context: any) => {
       const ofertas = await ofertasDe(p.id);
       return json({ ...publico(p), ofertas: ofertas.map(({ pro_id, ...o }) => ({ ...o, elegida: pro_id === p.pro_id })), elegido: p.pro_id !== null, precio_final: p.precio_final, cobertura: await cobertura(db, p.rubro, p.grupo, p.zona),
         resena: (await db.sql`SELECT estrellas, texto FROM resenas WHERE pedido_id = ${p.id}`)[0] ?? null,
-        soporte: await db.sql`SELECT autor, motivo, texto, creado FROM soporte WHERE pedido_id = ${p.id} ORDER BY id` });
+        soporte: await db.sql`SELECT autor, motivo, texto, creado FROM soporte WHERE pedido_id = ${p.id} ORDER BY id`,
+        ...cobroPublico(p), cobro_activo: mpListo(), cliente: p.cliente_email ? { nombre: p.cliente_nombre, email: p.cliente_email, tel: p.cliente_tel } : null,
+        contacto: p.pago_estado === "aprobado" && p.pro_id ? (await db.sql`SELECT nombre, telefono FROM profesionales WHERE id = ${p.pro_id}`)[0] ?? null : null });
+    }
+    if (req.method === "POST" && accion === "pagar") {
+      if (!mpListo()) return json({ error: "El cobro con Mercado Pago todavía no está activado." }, 503);
+      if (!p.pro_id || p.estado !== "asignado") return json({ error: "Primero elegí a tu profesional" }, 409);
+      if (p.pago_estado === "aprobado") return json({ error: "Este pedido ya está pagado" }, 409);
+      let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+      const nombre = texto(b?.nombre, 80), email = normEmail(b?.email), tel = normTel(b?.tel);
+      if (!nombre) return json({ error: "Escribí tu nombre y apellido" }, 400);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Revisá tu email" }, 400);
+      if (!tel) return json({ error: "Revisá tu celular (con código de área)" }, 400);
+      const base = Number(p.precio_final);
+      if (!(base > 0)) return json({ error: "El pedido no tiene un precio acordado" }, 409);
+      const ben = await beneficioPara(db, p.pro_id, email, tel);
+      const descuento = ben ? Math.round((base * ben.pct) / 100) : 0;
+      const monto = base - descuento;
+      let pref: any;
+      try { pref = await crearPreferencia(p, monto, new URL(req.url).origin, { email, nombre }); }
+      catch (e: any) { console.error("mp preferencia", e?.status, JSON.stringify(e?.data ?? e?.message)); return json({ error: "No pudimos conectar con Mercado Pago. Probá de nuevo en unos minutos." }, 502); }
+      await db.sql`UPDATE pedidos SET cliente_nombre = ${nombre}, cliente_email = ${email}, cliente_tel = ${tel}, descuento = ${descuento},
+        monto_cobrar = ${monto}, pago_pref = ${String(pref.id)}, pago_estado = 'pendiente' WHERE id = ${p.id}`;
+      return json({ url: pref.init_point, monto, descuento, pct: ben ? ben.pct : 0 });
+    }
+    if (req.method === "POST" && accion === "verificar") {
+      if (!mpListo()) return json({ pago: p.pago_estado ?? null });
+      let b: any; try { b = await req.json(); } catch { b = {}; }
+      const id = String(b?.payment_id ?? "").replace(/\D/g, "");
+      if (!id) return json({ pago: p.pago_estado ?? null });
+      try { const pago = await consultarPago(id); if (pago?.external_reference === `pedido-${p.id}`) { const u = await aplicarPago(db, pago); return json({ pago: u?.pago_estado ?? null }); } }
+      catch (e: any) { console.error("mp verificar", e?.status, e?.message); }
+      return json({ pago: p.pago_estado ?? null });
+    }
+    if (req.method === "POST" && accion === "conforme") {
+      if (p.pago_estado !== "aprobado" || p.estado !== "terminado") return json({ error: "Todavía no se puede confirmar este trabajo" }, 409);
+      if (p.liberado_en) return json({ ok: true });
+      await liberar(db, p.id, "cliente");
+      return json({ ok: true });
+    }
+    if (req.method === "POST" && accion === "reclamo") {
+      if (p.pago_estado !== "aprobado" || p.liberado_en) return json({ error: "Escribile a Central de Servicios desde la sección de ayuda" }, 409);
+      let b: any; try { b = await req.json(); } catch { b = {}; }
+      const t = texto(b?.texto, 800) || "Servicio incompleto";
+      await db.sql`UPDATE pedidos SET reclamo_en = COALESCE(reclamo_en, NOW()), actualizado = NOW() WHERE id = ${p.id}`;
+      await db.sql`INSERT INTO soporte (pedido_id, autor, motivo, texto) VALUES (${p.id}, 'cli', 'Servicio incompleto', ${t})`;
+      return json({ ok: true });
     }
     if (req.method === "POST" && accion === "soporte") {
       let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
@@ -69,6 +116,18 @@ export default async (req: Request, context: any) => {
       if (!r.length) return json({ error: "Ya calificaste este trabajo" }, 409);
       return json({ ok: true }, 201);
     }
+    if (req.method === "POST" && accion === "cancelar" && p.pro_id && p.estado === "asignado") {
+      // Elegido pero sin empezar: se cancela y, si pagó, se devuelve el total.
+      if (p.pago_estado === "aprobado") {
+        try { await reembolsar(p.pago_id); }
+        catch (e: any) { console.error("mp reembolso", e?.status, JSON.stringify(e?.data ?? e?.message)); return json({ error: "No pudimos hacer la devolución automática. Escribile a Central de Servicios y la hacemos a mano." }, 502); }
+        await db.sql`UPDATE pedidos SET pago_estado = 'reembolsado', reembolso = monto_pagado, reembolsado_en = NOW() WHERE id = ${p.id}`;
+      }
+      await db.sql`UPDATE pedidos SET estado = 'cancelado', actualizado = NOW() WHERE id = ${p.id}`;
+      const [o] = await db.sql`SELECT id FROM ofertas WHERE pedido_id = ${p.id} AND pro_id = ${p.pro_id}`;
+      if (o) await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${o.id}, 'sis', ${p.pago_estado === "aprobado" ? "El cliente canceló el pedido antes de empezar. Se le devolvió el pago." : "El cliente canceló el pedido."})`;
+      return json({ ok: true, reembolso: p.pago_estado === "aprobado" });
+    }
     if (req.method === "POST" && accion === "cancelar") {
       const r = await db.sql`UPDATE pedidos SET estado = 'cancelado', actualizado = NOW() WHERE id = ${p.id} AND pro_id IS NULL AND estado IN ('recibido', 'buscando') RETURNING id`;
       if (!r.length) return json({ error: p.estado === "cancelado" ? "El pedido ya estaba cancelado" : "Ya elegiste un profesional: para cancelar, comunicate con Central de Servicios" }, 409);
@@ -78,7 +137,7 @@ export default async (req: Request, context: any) => {
       let b: any; try { b = await req.json(); } catch { return json({ error: "Mensaje inválido" }, 400); }
       const t = texto(b?.texto, 600);
       if (!t) return json({ error: "Escribí un mensaje" }, 400);
-      if (PRIV.test(t)) return json({ error: AVISO_PRIV }, 422);
+      if (p.pago_estado !== "aprobado" && PRIV.test(t)) return json({ error: AVISO_PRIV }, 422);
       if (p.estado === "cancelado") return json({ error: "El pedido está cancelado" }, 409);
       const [o] = await db.sql`SELECT id FROM ofertas WHERE id = ${Number(b?.oferta_id) || 0} AND pedido_id = ${p.id}`;
       if (!o) return json({ error: "Profesional no encontrado" }, 404);

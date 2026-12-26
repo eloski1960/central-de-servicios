@@ -1,5 +1,6 @@
 import { getDatabase } from "@netlify/database";
 import { getStore } from "@netlify/blobs";
+import { liberar, reembolsar, cobroPublico, mpListo } from "../lib/cobros.mts";
 import { json, texto, ESTADOS, publico, VERIFS, servirFoto, aleatorio, sha256, metricasPros } from "../lib/comun.mts";
 
 const db = getDatabase();
@@ -42,6 +43,59 @@ export default async (req: Request, context: any) => {
         for (const v of viejas) await fstore().delete(`${f.pro_id}/${v.fid}`);
       }
       return json(f);
+    }
+    return json({ error: "Método no permitido" }, 405);
+  }
+  if (context.params?.tipo === "cobros") {
+    const num = Number(context.params?.num), pid = num - 1000;
+    if (req.method === "GET" && !context.params?.num) {
+      const rows = await db.sql`SELECT x.*, pr.nombre AS pro_nombre, pr.telefono AS pro_tel, pr.cobro_alias, pr.cobro_titular
+        FROM pedidos x LEFT JOIN profesionales pr ON pr.id = x.pro_id
+        WHERE x.pago_estado IN ('aprobado', 'reembolsado') ORDER BY x.pagado_en DESC NULLS LAST LIMIT 300`;
+      const m = (x: any) => ({ num: 1000 + x.id, servicio: x.servicio, zona: x.zona, estado: x.estado, precio_final: x.precio_final, ...cobroPublico(x),
+        a_pagar_pro: x.a_pagar_pro, comision_pct: x.comision_pct == null ? null : Number(x.comision_pct), liberado_por: x.liberado_por, liquidacion_ref: x.liquidacion_ref,
+        pago_id: x.pago_id, cliente_nombre: x.cliente_nombre, cliente_email: x.cliente_email, cliente_tel: x.cliente_tel,
+        pro_nombre: x.pro_nombre, pro_tel: x.pro_tel, cobro_alias: x.cobro_alias, cobro_titular: x.cobro_titular });
+      const ap = rows.filter((x: any) => x.pago_estado === "aprobado");
+      return json({
+        activo: mpListo(),
+        retenidos: ap.filter((x: any) => !x.liberado_en).map(m),
+        a_liquidar: ap.filter((x: any) => x.liberado_en && !x.liquidado_en).map(m),
+        liquidados: ap.filter((x: any) => x.liquidado_en).slice(0, 50).map(m),
+        reembolsados: rows.filter((x: any) => x.pago_estado === "reembolsado").slice(0, 50).map(m),
+      });
+    }
+    if (req.method === "POST" && pid > 0) {
+      let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+      const [x] = await db.sql`SELECT * FROM pedidos WHERE id = ${pid}`;
+      if (!x) return json({ error: "Pedido no encontrado" }, 404);
+      if (b?.accion === "liberar") {
+        const u = await liberar(db, pid, "central");
+        return u ? json({ ok: true }) : json({ error: "Este pago no se puede liberar (no está pagado o ya se liberó)" }, 409);
+      }
+      if (b?.accion === "liquidar") {
+        const ref = texto(b?.ref, 120);
+        const [u] = await db.sql`UPDATE pedidos SET liquidado_en = NOW(), liquidacion_ref = ${ref} WHERE id = ${pid} AND liberado_en IS NOT NULL AND liquidado_en IS NULL RETURNING a_pagar_pro, pro_id`;
+        if (!u) return json({ error: "Este pago todavía no se liberó o ya estaba liquidado" }, 409);
+        const [o] = await db.sql`SELECT id FROM ofertas WHERE pedido_id = ${pid} AND pro_id = ${u.pro_id}`;
+        if (o) await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${o.id}, 'sis', ${`Central de Servicios le transfirió $${Number(u.a_pagar_pro).toLocaleString("es-AR")} al profesional.`})`;
+        return json({ ok: true });
+      }
+      if (b?.accion === "reembolsar") {
+        if (x.pago_estado !== "aprobado" || !x.pago_id) return json({ error: "Este pedido no tiene un pago para devolver" }, 409);
+        if (x.liquidado_en) return json({ error: "Ya le pagaste al profesional: la devolución hay que hacerla a mano" }, 409);
+        const ya = Number(x.reembolso ?? 0), max = Number(x.monto_pagado) - ya;
+        const monto = b?.monto ? Math.round(Number(b.monto)) : max;
+        if (!(monto > 0 && monto <= max)) return json({ error: `El monto tiene que ser entre $1 y $${max.toLocaleString("es-AR")}` }, 400);
+        try { await reembolsar(x.pago_id, monto < max || ya ? monto : undefined); }
+        catch (e: any) { console.error("mp reembolso admin", e?.status, JSON.stringify(e?.data ?? e?.message)); return json({ error: "Mercado Pago no aceptó la devolución: " + (e?.message ?? "error") }, 502); }
+        const total = ya + monto >= Number(x.monto_pagado);
+        await db.sql`UPDATE pedidos SET reembolso = ${ya + monto}, reembolsado_en = NOW(), pago_estado = ${total ? "reembolsado" : "aprobado"},
+          estado = CASE WHEN ${total} AND liberado_en IS NULL THEN 'cancelado' ELSE estado END, actualizado = NOW() WHERE id = ${pid}`;
+        await db.sql`INSERT INTO soporte (pedido_id, autor, texto) VALUES (${pid}, 'adm', ${`Te devolvimos $${monto.toLocaleString("es-AR")} por Mercado Pago. Puede tardar unos días en verse según tu medio de pago.`})`;
+        return json({ ok: true, total });
+      }
+      return json({ error: "Acción inválida" }, 400);
     }
     return json({ error: "Método no permitido" }, 405);
   }
@@ -114,7 +168,8 @@ export default async (req: Request, context: any) => {
       FROM pedidos x LEFT JOIN profesionales pr ON pr.id = x.pro_id
       ORDER BY x.creado DESC LIMIT 300`;
     return json(rows.map((p: any) => ({ ...publico(p), token: p.token, rubro: p.rubro, n_ofertas: Number(p.n_ofertas), n_pros: Number(p.n_pros), pro_nombre: p.pro_nombre, precio_final: p.precio_final,
-      ult_msg: p.ult_msg, sop_pend: Number(p.sop_pend), n_sop: Number(p.n_sop) })));
+      ult_msg: p.ult_msg, sop_pend: Number(p.sop_pend), n_sop: Number(p.n_sop), ...cobroPublico(p), a_pagar_pro: p.a_pagar_pro, comision_pct: p.comision_pct == null ? null : Number(p.comision_pct),
+      cliente_nombre: p.cliente_nombre, cliente_email: p.cliente_email, cliente_tel: p.cliente_tel })));
   }
   if (context.params?.tipo !== "pedidos") return json({ error: "No encontrado" }, 404);
   if (req.method === "GET" && Number.isInteger(id) && id > 0) {

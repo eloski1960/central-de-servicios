@@ -71,6 +71,9 @@ nav .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
 .chip{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Open Sans",sans-serif;cursor:pointer}
 .chip:hover{border-color:var(--blue)}.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .est small{color:var(--soft)}.est .fu a{color:inherit}.spin{display:inline-block;width:14px;height:14px;border:3px solid #FF7A00;border-right-color:transparent;border-radius:50%;animation:gira .8s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes gira{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.cobro{border:2px solid #FF7A00;border-radius:14px;padding:14px;display:grid;gap:8px}.cobro h3{margin:0;font-size:18px}.cobro p{margin:0}.cobro.ok{border-color:light-dark(#2e8b57,#86dca2)}
+.cobro a{color:inherit;font-weight:700}.pgr{display:grid;gap:8px}.pgr label{display:grid;gap:4px;font-weight:600;font-size:15px}.pgr input{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);font:inherit;background:var(--card);color:inherit}
+.btn.mp{background:#009EE3;color:#fff;border-color:#009EE3}.conf{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px}.conf h3{margin:0}
 .sop{border:2px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:6px}.sop h3{margin:0;font-size:17px}.sop .chips{display:flex;flex-wrap:wrap;gap:8px}
 .pm p.ma{background:light-dark(#fff1e3,#3d2511);color:light-dark(#5a2b00,#ffe1c2);border-left:4px solid #FF7A00;align-self:stretch;max-width:100%}
 .aviso-cob{background:#fff4e5;color:#5a2b00;border-left:4px solid #FF7A00;border-radius:12px;padding:12px 14px;font-size:15px}.aviso-cob b{display:block;margin-bottom:4px}
@@ -586,7 +589,36 @@ const TIT=document.title;
 let actx=null;document.addEventListener("pointerdown",()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(_){}},{once:true});
 function sonar(){try{if(!actx)return;const t0=actx.currentTime,comp=actx.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;comp.connect(actx.destination);
   [[0,988],[.18,1319],[.36,1568]].forEach(([t,f])=>{const o=actx.createOscillator(),g=actx.createGain();o.type="square";o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+t);g.gain.exponentialRampToValueAtTime(.8,t0+t+.015);g.gain.setValueAtTime(.8,t0+t+.12);g.gain.exponentialRampToValueAtTime(.0001,t0+t+.16);o.connect(g).connect(comp);o.start(t0+t);o.stop(t0+t+.17)})}catch(_){}try{navigator.vibrate&&navigator.vibrate([300,120,300])}catch(_){}}
-const SOP={mot:null,t:""};
+const SOP={mot:null,t:""},PAGO={nombre:"",email:"",tel:""};
+function cobroHtml(d){
+  if(!d.elegido&&d.pago!=="reembolsado")return "";
+  const el=(d.ofertas||[]).find(o=>o.elegida),nom=el?el.nombre.split(" ")[0]:"el profesional",monto=d.monto_cobrar||d.precio_final;
+  const fecha=t=>new Date(t).toLocaleString("es-AR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
+  if(d.pago==="reembolsado")return `<div class="cobro"><b>Te devolvimos ${money(d.reembolso||d.monto_pagado)} por Mercado Pago.</b> Puede tardar unos días en verse, según tu medio de pago.</div>`;
+  if(d.estado==="cancelado")return "";
+  if(!d.cobro_activo)return d.estado==="asignado"?`<div class="cobro"><b>Próximo paso: el pago.</b> El cobro con Mercado Pago todavía no está activado. Central de Servicios te va a escribir por acá para coordinarlo.</div>`:"";
+  if(d.pago!=="aprobado"){
+    if(d.estado!=="asignado")return "";
+    return `<form class="cobro" id="pagof"><h3>Confirmá el trabajo pagando ${money(monto)}</h3>
+      <p>Pagás con Mercado Pago. <b>Central de Servicios retiene el dinero</b> y se lo paga a ${esc(nom)} recién cuando confirmás que el trabajo quedó bien, o a las 72 horas de terminado si no hay reclamo. Cuando se acredita, ven los datos de contacto el uno del otro.</p>
+      ${d.pago==="pendiente"?`<p class="note">¿Ya pagaste? Puede tardar unos minutos en acreditarse; esta página se actualiza sola.</p>`:""}
+      <div class="pgr"><label>Nombre y apellido<input name="nombre" autocomplete="name" required maxlength="80" value="${esc(PAGO.nombre||(d.cliente&&d.cliente.nombre)||"")}"></label>
+      <label>Email<input name="email" type="email" autocomplete="email" required value="${esc(PAGO.email||(d.cliente&&d.cliente.email)||"")}"></label>
+      <label>Celular (con código de área)<input name="tel" type="tel" autocomplete="tel" required placeholder="11 2345 6789" value="${esc(PAGO.tel||(d.cliente&&d.cliente.tel)||"")}"></label></div>
+      <p class="note">Si volvés a contratar a ${esc(nom)} con el mismo email o celular, tenés un 10% de descuento.</p>
+      <button class="btn mp" type="submit">Pagar ${money(monto)} con Mercado Pago</button><p class="note err" id="pagerr"></p></form>`;
+  }
+  const c=d.contacto,tel=c?String(c.telefono||"").replace(/\D/g,"").replace(/^0/,""):"";
+  let h=`<div class="cobro ok"><p><b>✓ Pago recibido: ${money(d.monto_pagado)}</b>${d.descuento?` (con ${money(d.descuento)} de descuento)`:""}. Central de Servicios lo retiene hasta que el trabajo esté terminado.</p>`;
+  if(c)h+=`<p>Datos de contacto de ${esc(nom)}: <b>${esc(c.nombre)}</b> · <a href="https://wa.me/${tel&&!tel.startsWith("54")?"549"+tel.replace(/^15/,""):tel}" target="_blank" rel="noopener">WhatsApp ${esc(c.telefono)}</a></p>`;
+  if(d.liberado_en)h+=`<p>Pago liberado a ${esc(nom)}. ¡Gracias por usar Central de Servicios!</p>`;
+  else if(d.reclamo_en)h+=`<p><b>Recibimos tu reclamo.</b> El pago sigue retenido. Central de Servicios lo revisa y te escribe por acá.</p>`;
+  else if(d.estado==="terminado")h+=`<div class="conf"><h3>¿El trabajo quedó bien?</h3>
+      <div class="acc"><button class="btn" type="button" id="cnf">Sí, quedó bien: liberar el pago</button><button class="btn ghost" type="button" id="rcl">Tengo un reclamo</button></div>
+      ${d.libera_auto?`<p class="note">Si no nos avisás nada, el pago se libera solo el ${fecha(d.libera_auto)}.</p>`:""}
+      <div id="rclf" hidden><textarea rows="3" maxlength="800" placeholder="Contanos qué quedó mal o sin terminar" style="width:100%"></textarea><button class="btn" type="button" id="rcle" style="margin-top:6px">Enviar reclamo</button></div><p class="note err" id="cnferr"></p></div>`;
+  return h+`</div>`;
+}
 function soporteHtml(d){
   const e=d.estado,mots=e==="cancelado"?["Otra consulta"]:["recibido","buscando"].includes(e)?["No recibí ofertas","Quiero cancelar","Otra consulta"]:e==="terminado"?["Servicio incompleto","Otra consulta"]:["No vino el profesional","Servicio incompleto","Quiero cancelar","Otra consulta"];
   const th=(d.soporte||[]).map(x=>`<p class="${x.autor==="cli"?"mc":"ma"}"><small>${x.autor==="cli"?"Vos":"Central de Servicios"} · ${new Date(x.creado).toLocaleString("es-AR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small>${x.motivo&&x.texto!==x.motivo?`<b>${esc(x.motivo)}.</b> `:""}${esc(x.texto)}</p>`).join("");
@@ -614,27 +646,43 @@ async function seguir(token,aviso){
   $("ticket").classList.add("done");$("tsend").innerHTML="";
   const ks=Object.keys(EST).filter(k=>k!=="cancelado"),idx=ks.indexOf(d.estado);
   const link=location.href.split("#")[0]+"#pedido-"+token;
-  const ofs=d.ofertas||[],abierto=!d.elegido&&["recibido","buscando"].includes(d.estado),cerrado=d.elegido||d.estado==="cancelado";
+  const ofs=d.ofertas||[],abierto=!d.elegido&&["recibido","buscando"].includes(d.estado),cancelable=abierto||(d.elegido&&d.estado==="asignado"),cerrado=d.elegido||d.estado==="cancelado";
   const hace=(()=>{const mi=Math.max(0,Math.round((Date.now()-new Date(d.creado))/60000));return mi<1?"recién":mi<60?`hace ${mi} min`:mi<1440?`hace ${Math.round(mi/60)} h`:`hace ${Math.round(mi/1440)} días`})();
   m.innerHTML=`<div class="der"><b>Seguimiento del pedido N.º ${esc(d.num)}</b></div>`+
    (aviso?`<p class="note">${esc(aviso)}</p>`:"")+
    `<div class="q"><p>Guardá este link para volver a tu pedido desde cualquier celular o computadora, sin cuenta ni contraseña:</p><div class="pf"><input readonly aria-label="Link de seguimiento" value="${esc(link)}"><button type="button" class="chip" id="cpy">Copiar</button></div></div>`+
-   `<div class="acc">${abierto?`<button type="button" class="btn ghost" id="cnc">Cancelar pedido</button>`:""}<button type="button" class="btn ghost" id="otro2">Hacer otro pedido</button></div><p class="note err" id="cncerr"></p>`+
+   `<div class="acc">${cancelable?`<button type="button" class="btn ghost" id="cnc">Cancelar pedido${d.pago==="aprobado"?" y pedir la devolución":""}</button>`:""}<button type="button" class="btn ghost" id="otro2">Hacer otro pedido</button></div><p class="note err" id="cncerr"></p>`+
    (d.estado==="cancelado"?`<div class="alert">Este pedido está cancelado. Los profesionales ya no lo ven.</div>`:`<ol class="tl">${ks.map((k,i)=>`<li class="${i<idx?"ok":i===idx?"now":""}">${EST[k]}</li>`).join("")}</ol>`)+
    (d.nota?`<div class="q"><p>Mensaje de Central de Servicios:</p>${esc(d.nota)}</div>`:"")+
    soporteHtml(d)+
    (d.adjuntos.length?`<div class="thumbs">${d.adjuntos.map((a,i)=>`<div class="th">${a.type.startsWith("video/")?`<video src="/api/adjuntos/${token}/${a.fid}" muted playsinline preload="metadata"></video><span>Video</span>`:`<img src="/api/adjuntos/${token}/${a.fid}" alt="Adjunto ${i+1}">`}</div>`).join("")}</div>`:"")+
+   cobroHtml(d)+
    (d.estado==="terminado"&&d.elegido?(d.resena?`<div class="der">Calificaste el trabajo con <span class="pst">${"★".repeat(d.resena.estrellas)}</span>${d.resena.texto?`: “${esc(d.resena.texto)}”`:""}. ¡Gracias!</div>`
      :`<form class="cal" id="cal"><h3 style="margin:0">¿Cómo fue el trabajo?</h3><p class="note" style="margin:4px 0 10px">Tu calificación aparece en la ficha del profesional y ayuda a otros clientes a elegir.</p>
        <div class="stars" role="radiogroup" aria-label="Calificación">${[1,2,3,4,5].map(i=>`<button type="button" role="radio" aria-checked="false" data-e="${i}" aria-label="${i} ${i===1?"estrella":"estrellas"}">★</button>`).join("")}</div>
        <textarea name="t" maxlength="800" rows="3" placeholder="Contá cómo te fue (opcional)" style="width:100%;margin-top:10px"></textarea>
        <button class="btn" type="submit" style="margin-top:10px">Enviar calificación</button><p class="note err" id="calerr"></p></form>`):"")+
-   (ofs.length?`<div class="der">${d.elegido?"Elegiste a tu profesional. El pago y el intercambio de datos se habilitan en la próxima etapa.":ofs.length===1?"Un profesional respondió tu pedido. Podés escribirle antes de elegir.":ofs.length+" profesionales respondieron tu pedido. Compará y elegí el que más te convenga."}</div>`+ofs.map(o=>`<details class="of pro${o.elegida?" sel":""}" data-id="${o.id}" ${abiertos.includes(String(o.id))||o.elegida||ofs.length===1?"open":""}><summary class="ph">${o.foto?`<img class="pav" src="/api/ficha/${esc(o.codigo)}/${esc(o.foto)}" alt="">`:`<span class="pav" aria-hidden="true">${esc(o.nombre[0])}</span>`}<span class="pn"><b>${esc(o.nombre)}${o.destacado?' <span class="dst">★ Destacado</span>':""}</b><span>${o.n_resenas?`<span class="pst">★ ${o.promedio.toLocaleString("es-AR",{minimumFractionDigits:1})}</span> (${o.n_resenas}) · `:""}${o.dni?"Identidad verificada · ":""}${o.matriculado?"Matrícula · ":""}${o.trabajos?o.trabajos+" trabajos terminados":"Nuevo en la plataforma"}</span></span><b class="pq">${o.monto==null?"Sin valor todavía":money(o.monto)}</b></summary><a class="vf" href="/profesional.html?c=${esc(o.codigo)}&amp;p=${token}">Ver ficha de ${esc(o.nombre.split(" ")[0])}: fotos, verificaciones y reseñas →</a><div class="pm">${o.mensajes.map(x=>x.autor==="sis"?`<p class="ms">${/^Nuevo valor/.test(x.texto)?esc(o.nombre)+" "+esc(x.texto.replace(/^Nuevo valor: /,"cambió su valor a ")):esc(x.texto.replace(/^El cliente te eligió\. Coordinen/,"Elegiste a "+o.nombre+(o.nombre.endsWith(".")?"":".")+" Coordinen"))}</p>`:x.autor==="adm"?`<p class="ma"><small>Central de Servicios</small>${esc(x.texto)}</p>`:`<p class="${x.autor==="cli"?"mc":"mp"}"><small>${x.autor==="cli"?"Vos":esc(o.nombre)}</small>${esc(x.texto)}</p>`).join("")||`<p class="mp"><small>${esc(o.nombre)}</small>Acepto tu pedido por ${money(o.monto)}.</p>`}</div>${o.retirada?`<p class="note"><b>${esc(o.nombre)} ya no está disponible para este pedido.</b></p>`:""}${d.estado==="cancelado"||o.retirada||!(abierto||o.elegida)||d.estado==="terminado"?"":`<form class="pf" data-of="${o.id}"><input data-of="${o.id}" aria-label="Mensaje para ${esc(o.nombre)}" placeholder="Escribile una consulta" maxlength="600" value="${esc(borr[o.id]||"")}"><button type="submit" class="chip">Enviar</button></form><p class="note err" data-of="${o.id}"></p>${!abierto?"":o.monto==null?`<p class="note">Cuando ${esc(o.nombre)} te pase su valor, vas a poder elegirlo.</p>`:`<button type="button" class="btn elg" data-of="${o.id}">Elegir a ${esc(o.nombre)} por ${money(o.monto)}</button>`}`}</details>`).join(""):d.estado==="cancelado"?"":d.cobertura===0?`<div class="aviso-cob"><b>Todavía no hay profesionales de ${esc(d.servicio)} en ${esc(d.zona)}.</b> Tu pedido quedó guardado (enviado ${hace}) y se lo vamos a mostrar a los profesionales apenas se sumen. Si no podés esperar, cancelalo con el botón de arriba.</div>`:`<div class="q"><p>Enviamos tu pedido ${hace} a ${d.cobertura===1?"1 profesional":d.cobertura+" profesionales"} de ${esc(d.zona)}. Cuando respondan, vas a verlos acá con su ${d.precio==null?"presupuesto":"confirmación"} y vas a poder escribirles. Tus datos personales no se comparten hasta que confirmes y pagues.</p></div>`)+
+   (ofs.length?`<div class="der">${d.elegido?"Elegiste a tu profesional.":ofs.length===1?"Un profesional respondió tu pedido. Podés escribirle antes de elegir.":ofs.length+" profesionales respondieron tu pedido. Compará y elegí el que más te convenga."}</div>`+ofs.map(o=>`<details class="of pro${o.elegida?" sel":""}" data-id="${o.id}" ${abiertos.includes(String(o.id))||o.elegida||ofs.length===1?"open":""}><summary class="ph">${o.foto?`<img class="pav" src="/api/ficha/${esc(o.codigo)}/${esc(o.foto)}" alt="">`:`<span class="pav" aria-hidden="true">${esc(o.nombre[0])}</span>`}<span class="pn"><b>${esc(o.nombre)}${o.destacado?' <span class="dst">★ Destacado</span>':""}</b><span>${o.n_resenas?`<span class="pst">★ ${o.promedio.toLocaleString("es-AR",{minimumFractionDigits:1})}</span> (${o.n_resenas}) · `:""}${o.dni?"Identidad verificada · ":""}${o.matriculado?"Matrícula · ":""}${o.trabajos?o.trabajos+" trabajos terminados":"Nuevo en la plataforma"}</span></span><b class="pq">${o.monto==null?"Sin valor todavía":money(o.monto)}</b></summary><a class="vf" href="/profesional.html?c=${esc(o.codigo)}&amp;p=${token}">Ver ficha de ${esc(o.nombre.split(" ")[0])}: fotos, verificaciones y reseñas →</a><div class="pm">${o.mensajes.map(x=>x.autor==="sis"?`<p class="ms">${/^Nuevo valor/.test(x.texto)?esc(o.nombre)+" "+esc(x.texto.replace(/^Nuevo valor: /,"cambió su valor a ")):esc(x.texto.replace(/^El cliente te eligió\. Coordinen/,"Elegiste a "+o.nombre+(o.nombre.endsWith(".")?"":".")+" Coordinen"))}</p>`:x.autor==="adm"?`<p class="ma"><small>Central de Servicios</small>${esc(x.texto)}</p>`:`<p class="${x.autor==="cli"?"mc":"mp"}"><small>${x.autor==="cli"?"Vos":esc(o.nombre)}</small>${esc(x.texto)}</p>`).join("")||`<p class="mp"><small>${esc(o.nombre)}</small>Acepto tu pedido por ${money(o.monto)}.</p>`}</div>${o.retirada?`<p class="note"><b>${esc(o.nombre)} ya no está disponible para este pedido.</b></p>`:""}${d.estado==="cancelado"||o.retirada||!(abierto||o.elegida)||d.estado==="terminado"?"":`<form class="pf" data-of="${o.id}"><input data-of="${o.id}" aria-label="Mensaje para ${esc(o.nombre)}" placeholder="Escribile una consulta" maxlength="600" value="${esc(borr[o.id]||"")}"><button type="submit" class="chip">Enviar</button></form><p class="note err" data-of="${o.id}"></p>${!abierto?"":o.monto==null?`<p class="note">Cuando ${esc(o.nombre)} te pase su valor, vas a poder elegirlo.</p>`:`<button type="button" class="btn elg" data-of="${o.id}">Elegir a ${esc(o.nombre)} por ${money(o.monto)}</button>`}`}</details>`).join(""):d.estado==="cancelado"?"":d.cobertura===0?`<div class="aviso-cob"><b>Todavía no hay profesionales de ${esc(d.servicio)} en ${esc(d.zona)}.</b> Tu pedido quedó guardado (enviado ${hace}) y se lo vamos a mostrar a los profesionales apenas se sumen. Si no podés esperar, cancelalo con el botón de arriba.</div>`:`<div class="q"><p>Enviamos tu pedido ${hace} a ${d.cobertura===1?"1 profesional":d.cobertura+" profesionales"} de ${esc(d.zona)}. Cuando respondan, vas a verlos acá con su ${d.precio==null?"presupuesto":"confirmación"} y vas a poder escribirles. Tus datos personales no se comparten hasta que confirmes y pagues.</p></div>`)+
    (["terminado","cancelado"].includes(d.estado)?"":`<p class="note">Esta página se actualiza sola cada 30 segundos y suena cuando un profesional te responde. Si hacés otro pedido, este sigue activo y lo volvés a ver con el link de arriba.</p>`);
   const sig=ofs.map(o=>o.id+":"+o.monto+":"+o.mensajes.filter(x=>x.autor!=="cli").length).join("|")+"|s"+(d.soporte||[]).filter(x=>x.autor==="adm").length+"|"+d.estado;
   if(prevSig!==null&&sig!==prevSig){sonar();if(document.visibilityState==="hidden")document.title="(•) Te respondieron · "+TIT}
   prevSig=sig;
   $("otro2").addEventListener("click",limpiar);
+  const pgf=$("pagof");if(pgf){
+    ["nombre","email","tel"].forEach(k=>pgf.elements[k].addEventListener("input",()=>{PAGO[k]=pgf.elements[k].value}));
+    pgf.addEventListener("submit",async e=>{e.preventDefault();const er=$("pagerr"),b=pgf.querySelector("button[type=submit]");er.textContent="";b.disabled=true;b.textContent="Conectando con Mercado Pago…";
+      const r=await fetch(`/api/pedidos/${token}/pagar`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({nombre:pgf.elements.nombre.value,email:pgf.elements.email.value,tel:pgf.elements.tel.value})}).catch(()=>null);
+      const x=r?await r.json().catch(()=>({})):{};
+      if(r&&r.ok&&x.url){if(x.descuento){er.style.color="inherit";er.innerHTML=`<b>¡Tenés ${x.pct}% de descuento por volver a contratarlo!</b> Pagás ${money(x.monto)}.`;setTimeout(()=>{location.href=x.url},1800)}else location.href=x.url}
+      else{b.disabled=false;b.textContent="Pagar con Mercado Pago";er.textContent=x.error||"No se pudo conectar con Mercado Pago. Probá de nuevo."}})}
+  const cf=$("cnf");if(cf)cf.addEventListener("click",async()=>{
+    if(!cf.dataset.ok){cf.dataset.ok="1";cf.textContent="¿Seguro? Tocá de nuevo para liberar el pago";return}
+    cf.disabled=true;const r=await fetch(`/api/pedidos/${token}/conforme`,{method:"POST"}).catch(()=>null);
+    if(r&&r.ok)seguir(token);else{cf.disabled=false;const x=r?await r.json().catch(()=>({})):{};$("cnferr").textContent=x.error||"No se pudo. Probá de nuevo."}});
+  const rc=$("rcl");if(rc)rc.addEventListener("click",()=>{$("rclf").hidden=false;$("rclf").querySelector("textarea").focus()});
+  const re=$("rcle");if(re)re.addEventListener("click",async()=>{const t=$("rclf").querySelector("textarea").value.trim();if(!t){$("cnferr").textContent="Contanos qué pasó.";return}
+    re.disabled=true;const r=await fetch(`/api/pedidos/${token}/reclamo`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({texto:t})}).catch(()=>null);
+    if(r&&r.ok)seguir(token);else{re.disabled=false;$("cnferr").textContent="No se pudo enviar. Probá de nuevo."}});
   const sf=$("sopf");if(sf){
     sf.querySelectorAll("[data-mot]").forEach(b=>b.addEventListener("click",()=>{SOP.mot=SOP.mot===b.dataset.mot?null:b.dataset.mot;sf.querySelectorAll("[data-mot]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.mot===SOP.mot))}));
     sf.elements.t.addEventListener("input",()=>{SOP.t=sf.elements.t.value});
@@ -707,7 +755,13 @@ function drawFiles(){
   $("fnote").textContent=skipped?`No se sumaron ${skipped} archivo(s): solo fotos o videos, hasta 8 archivos de 50 MB.`:"Opcional. Ayudan al profesional a entender el trabajo. Hasta 8 archivos, 50 MB cada uno. No subas fotos con teléfonos, direcciones ni otros datos personales.";
   drawFiles();render();
 }));
-let restored=false;const ht=location.hash.match(/^#pedido-([a-f0-9]{32})$/);if(ht){restored=true;seguir(ht[1])}
+let restored=false;
+{const qp=new URLSearchParams(location.search),qt=(qp.get("pedido")||"").toLowerCase();
+ if(/^[a-f0-9]{32}$/.test(qt)){restored=true;const pid=qp.get("payment_id")||qp.get("collection_id"),stt=qp.get("status")||qp.get("collection_status");
+   try{history.replaceState(null,"",location.pathname+"#pedido-"+qt)}catch(_){}
+   (pid&&pid!=="null"?fetch(`/api/pedidos/${qt}/verificar`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({payment_id:pid})}).catch(()=>{}):Promise.resolve())
+     .then(()=>seguir(qt,stt==="approved"?"¡Listo! Recibimos tu pago.":stt==="rejected"?"El pago no se pudo completar. Podés intentar de nuevo con otro medio.":undefined))}}
+const ht=!restored&&location.hash.match(/^#pedido-([a-f0-9]{32})/);if(ht){restored=true;seguir(ht[1])}
 const hm=!restored&&location.hash.match(/^#pedido-(\d+)$/);
 if(hm){try{const o=JSON.parse(localStorage.getItem("cs-pedido-"+hm[1])||"null");if(o&&o.r>=0){o.r=R[o.r];st=o;restored=true;$("prob").value=st.txt||"";$("tnum").textContent="N.º "+st.num;setSect(st.sec);render();$("msgs").insertAdjacentHTML("afterbegin",`<div class="der"><b>Seguimiento del pedido N.º ${esc(st.num)}</b>: acá ves las respuestas de los profesionales y el estado de tu pedido.</div>`);setTimeout(()=>$("ticket").scrollIntoView({block:"start"}),50)}}catch(_){}}
 if(!restored){render()}
