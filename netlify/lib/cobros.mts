@@ -43,7 +43,7 @@ export async function crearPreferencia(p: any, monto: number, origen: string, pa
       back_urls: { success: `${origen}/?pedido=${p.token}`, failure: `${origen}/?pedido=${p.token}`, pending: `${origen}/?pedido=${p.token}` },
       auto_return: "approved",
       binary_mode: true,
-      notification_url: `${origen}/api/mp/webhook`,
+      notification_url: `${origen}/api/mp/webhook?source_news=webhooks`,
       statement_descriptor: "CENTRAL SERVICIOS",
     }),
   });
@@ -51,10 +51,10 @@ export async function crearPreferencia(p: any, monto: number, origen: string, pa
 
 export const consultarPago = (id: string) => mp(`/v1/payments/${encodeURIComponent(id)}`);
 
-export async function reembolsar(pagoId: string, monto?: number) {
+export async function reembolsar(pagoId: string, monto?: number, yaDevuelto = 0) {
   return mp(`/v1/payments/${encodeURIComponent(pagoId)}/refunds`, {
     method: "POST",
-    headers: { "x-idempotency-key": `refund-${pagoId}-${monto ?? "total"}` },
+    headers: { "x-idempotency-key": `refund-${pagoId}-${yaDevuelto}-${monto ?? "total"}` },
     body: JSON.stringify(monto ? { amount: monto } : {}),
   });
 }
@@ -67,6 +67,7 @@ export async function aplicarPago(db: any, pago: any) {
   if (!p) return null;
   if (pago.status === "approved") {
     if (p.pago_estado === "aprobado" && p.pago_id === String(pago.id)) return p;
+    if (pago.currency_id && pago.currency_id !== "ARS") { console.error("pago en otra moneda", pago.id, pago.currency_id); return null; }
     if (Number(pago.transaction_amount) + 0.5 < Number(p.monto_cobrar ?? 0)) { console.error("pago con monto menor", pago.id, pago.transaction_amount, p.monto_cobrar); return null; }
     const [u] = await db.sql`UPDATE pedidos SET pago_estado = 'aprobado', pago_id = ${String(pago.id)}, monto_pagado = ${Math.round(Number(pago.transaction_amount))},
         pagado_en = NOW(), actualizado = NOW() WHERE id = ${p.id} AND (pago_estado IS NULL OR pago_estado = 'pendiente') RETURNING *`;
@@ -109,6 +110,25 @@ export async function liberar(db: any, pedidoId: number, por: "cliente" | "autom
   const [o] = await db.sql`SELECT id FROM ofertas WHERE pedido_id = ${p.id} AND pro_id = ${p.pro_id}`;
   if (o) await db.sql`INSERT INTO mensajes (oferta_id, autor, texto) VALUES (${o.id}, 'sis', ${por === "cliente" ? "El cliente confirmó que el trabajo quedó bien. El pago se liberó y Central de Servicios le transfiere al profesional." : "El pago se liberó. Central de Servicios le transfiere al profesional."})`;
   return u;
+}
+
+// Firma de las notificaciones (HMAC-SHA256 con la clave secreta de webhooks del panel de Mercado Pago).
+export async function firmaValida(req: Request, dataId: string) {
+  const secreto = process.env.MP_WEBHOOK_SECRET;
+  if (!secreto) return true; // sin clave cargada se valida igual consultando el pago a Mercado Pago
+  const sig = req.headers.get("x-signature") ?? "", rid = req.headers.get("x-request-id") ?? "";
+  const partes = Object.fromEntries(sig.split(",").map((x) => x.trim().split("=").map((y) => y.trim())));
+  const ts = partes.ts, v1 = partes.v1;
+  if (!ts || !v1) return false;
+  let manifest = "";
+  if (dataId) manifest += `id:${/^[a-z0-9]+$/i.test(dataId) ? dataId.toLowerCase() : dataId};`;
+  if (rid) manifest += `request-id:${rid};`;
+  manifest += `ts:${ts};`;
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(secreto), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const h = Buffer.from(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(manifest))).toString("hex");
+  if (h.length !== v1.length) return false;
+  let d = 0; for (let i = 0; i < h.length; i++) d |= h.charCodeAt(i) ^ v1.charCodeAt(i);
+  return d === 0;
 }
 
 // Datos de cobro que ve el cliente y el profesional (sin datos de Mercado Pago internos).

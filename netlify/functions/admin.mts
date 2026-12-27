@@ -87,7 +87,7 @@ export default async (req: Request, context: any) => {
         const ya = Number(x.reembolso ?? 0), max = Number(x.monto_pagado) - ya;
         const monto = b?.monto ? Math.round(Number(b.monto)) : max;
         if (!(monto > 0 && monto <= max)) return json({ error: `El monto tiene que ser entre $1 y $${max.toLocaleString("es-AR")}` }, 400);
-        try { await reembolsar(x.pago_id, monto < max || ya ? monto : undefined); }
+        try { await reembolsar(x.pago_id, monto < max || ya ? monto : undefined, ya); }
         catch (e: any) { console.error("mp reembolso admin", e?.status, JSON.stringify(e?.data ?? e?.message)); return json({ error: "Mercado Pago no aceptó la devolución: " + (e?.message ?? "error") }, 502); }
         const total = ya + monto >= Number(x.monto_pagado);
         await db.sql`UPDATE pedidos SET reembolso = ${ya + monto}, reembolsado_en = NOW(), pago_estado = ${total ? "reembolsado" : "aprobado"},
