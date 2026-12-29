@@ -164,10 +164,13 @@ export default async (req: Request, context: any) => {
            AND s.id > COALESCE((SELECT MAX(a.id) FROM soporte a WHERE a.pedido_id = x.id AND a.autor = 'adm'), 0)) AS sop_pend,
         (SELECT COUNT(*) FROM soporte s WHERE s.pedido_id = x.id) AS n_sop,
         (SELECT COUNT(*) FROM profesionales q WHERE q.estado = 'aprobado' AND q.zonas ? COALESCE(x.zona, '')
-           AND (q.rubros ? COALESCE(x.rubro, '') OR (COALESCE(x.rubro, '') LIKE 'Otro%' AND q.grupos ? COALESCE(x.grupo, '')))) AS n_pros
+           AND (q.rubros ? COALESCE(x.rubro, '') OR (COALESCE(x.rubro, '') LIKE 'Otro%' AND q.grupos ? COALESCE(x.grupo, '')))) AS n_pros,
+        (SELECT COUNT(*) FROM profesionales q WHERE q.estado = 'aprobado' AND q.zonas ? COALESCE(x.zona, '')
+           AND (q.rubros ? COALESCE(x.rubro, '') OR q.grupos ? COALESCE(x.grupo, ''))) AS n_grupo,
+        (SELECT COUNT(*) FROM invitaciones i WHERE i.pedido_id = x.id) AS n_inv
       FROM pedidos x LEFT JOIN profesionales pr ON pr.id = x.pro_id
       ORDER BY x.creado DESC LIMIT 300`;
-    return json(rows.map((p: any) => ({ ...publico(p), token: p.token, rubro: p.rubro, n_ofertas: Number(p.n_ofertas), n_pros: Number(p.n_pros), pro_nombre: p.pro_nombre, precio_final: p.precio_final,
+    return json(rows.map((p: any) => ({ ...publico(p), token: p.token, rubro: p.rubro, n_ofertas: Number(p.n_ofertas), n_pros: Number(p.n_pros), n_grupo: Number(p.n_grupo), n_inv: Number(p.n_inv), pro_nombre: p.pro_nombre, precio_final: p.precio_final,
       ult_msg: p.ult_msg, sop_pend: Number(p.sop_pend), n_sop: Number(p.n_sop), ...cobroPublico(p), a_pagar_pro: p.a_pagar_pro, comision_pct: p.comision_pct == null ? null : Number(p.comision_pct),
       cliente_nombre: p.cliente_nombre, cliente_email: p.cliente_email, cliente_tel: p.cliente_tel })));
   }
@@ -176,7 +179,17 @@ export default async (req: Request, context: any) => {
     const ofs = await db.sql`SELECT o.id, o.monto, o.retirada, o.creado, p.nombre FROM ofertas o JOIN profesionales p ON p.id = o.pro_id WHERE o.pedido_id = ${id} ORDER BY o.id`;
     const msgs = await db.sql`SELECT m.oferta_id, m.autor, m.texto, m.creado FROM mensajes m JOIN ofertas o ON o.id = m.oferta_id WHERE o.pedido_id = ${id} ORDER BY m.id`;
     const sop = await db.sql`SELECT autor, motivo, texto, creado FROM soporte WHERE pedido_id = ${id} ORDER BY id`;
-    return json({ ofertas: ofs.map((o: any) => ({ ...o, mensajes: msgs.filter((m: any) => m.oferta_id === o.id) })), soporte: sop });
+    // Candidatos para mandarle el pedido a mano: primero los del rubro y la zona, después los del grupo, después el resto.
+    const [x] = await db.sql`SELECT rubro, grupo, zona FROM pedidos WHERE id = ${id}`;
+    const cand = x ? await db.sql`
+      SELECT p.id, p.nombre, p.telefono, p.rubros, p.zonas,
+        (p.rubros ? COALESCE(${x.rubro}, '')) AS de_rubro, (p.grupos ? COALESCE(${x.grupo}, '')) AS de_grupo, (p.zonas ? COALESCE(${x.zona}, '')) AS de_zona,
+        EXISTS (SELECT 1 FROM invitaciones i WHERE i.pedido_id = ${id} AND i.pro_id = p.id) AS invitado,
+        EXISTS (SELECT 1 FROM ofertas o WHERE o.pedido_id = ${id} AND o.pro_id = p.id) AS respondio
+      FROM profesionales p WHERE p.estado = 'aprobado'
+      ORDER BY (p.rubros ? COALESCE(${x.rubro}, '')) DESC, (p.grupos ? COALESCE(${x.grupo}, '')) DESC, (p.zonas ? COALESCE(${x.zona}, '')) DESC, p.nombre
+      LIMIT 300` : [];
+    return json({ ofertas: ofs.map((o: any) => ({ ...o, mensajes: msgs.filter((m: any) => m.oferta_id === o.id) })), soporte: sop, candidatos: cand });
   }
   if (req.method === "DELETE" && Number.isInteger(id) && id > 0) {
     // Un pedido con dinero cobrado y sin liquidar solo se borra si el panel lo confirma expresamente.
@@ -195,6 +208,14 @@ export default async (req: Request, context: any) => {
   }
   if (req.method === "POST" && Number.isInteger(id) && id > 0) {
     let b: any; try { b = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+    if (b?.invitar) {
+      const [x] = await db.sql`SELECT id FROM pedidos WHERE id = ${id} AND estado IN ('recibido', 'buscando') AND pro_id IS NULL`;
+      if (!x) return json({ error: "Este pedido ya no está buscando profesional" }, 409);
+      const [p] = await db.sql`SELECT id, nombre, telefono FROM profesionales WHERE id = ${Number(b.invitar) || 0} AND estado = 'aprobado'`;
+      if (!p) return json({ error: "Profesional no encontrado" }, 404);
+      await db.sql`INSERT INTO invitaciones (pedido_id, pro_id) VALUES (${id}, ${p.id}) ON CONFLICT DO NOTHING`;
+      return json({ ok: true, nombre: p.nombre, telefono: p.telefono, link: new URL(req.url).origin + "/profesionales.html" }, 201);
+    }
     const t = texto(b?.texto, 800);
     if (!t) return json({ error: "Escribí el mensaje" }, 400);
     if (b?.oferta_id) {

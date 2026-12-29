@@ -31,6 +31,7 @@ const pedidoParaPro = (x: any) => ({
   respuestas: x.respuestas, cuando: x.cuando, zona: x.zona, precio: x.precio, visita: x.visita,
   adjuntos: (x.adjuntos ?? []).map((a: any) => ({ fid: a.fid, type: a.type })), creado: x.creado, estado: x.estado,
   estimacion: x.estimacion ? { min: x.estimacion.min, max: x.estimacion.max } : null,
+  alcance: x.alcance ?? "rubro",
 });
 
 export default async (req: Request, context: any) => {
@@ -187,20 +188,26 @@ export default async (req: Request, context: any) => {
 
   if (req.method === "GET" && accion === "pedidos") {
     const rows = await db.sql`
-      SELECT x.*, EXISTS (SELECT 1 FROM ofertas o WHERE o.pedido_id = x.id AND o.pro_id = ${pro.id}) AS ofertado
-      FROM pedidos x
-      WHERE x.estado IN ('recibido', 'buscando') AND x.pro_id IS NULL
-        AND x.zona IN (SELECT jsonb_array_elements_text(${JSON.stringify(pro.zonas)}::jsonb))
-        AND (x.rubro IN (SELECT jsonb_array_elements_text(${JSON.stringify(pro.rubros)}::jsonb))
-             OR (x.rubro LIKE 'Otro%' AND x.grupo IN (SELECT jsonb_array_elements_text(${JSON.stringify(pro.grupos)}::jsonb))))
-      ORDER BY x.creado DESC LIMIT 100`;
+      SELECT * FROM (
+        SELECT x.*, EXISTS (SELECT 1 FROM ofertas o WHERE o.pedido_id = x.id AND o.pro_id = ${pro.id}) AS ofertado,
+          CASE WHEN EXISTS (SELECT 1 FROM invitaciones i WHERE i.pedido_id = x.id AND i.pro_id = ${pro.id}) THEN 'invitado'
+               WHEN x.zona IN (SELECT jsonb_array_elements_text(${JSON.stringify(pro.zonas)}::jsonb))
+                AND (x.rubro IN (SELECT jsonb_array_elements_text(${JSON.stringify(pro.rubros)}::jsonb))
+                     OR (x.rubro LIKE 'Otro%' AND x.grupo IN (SELECT jsonb_array_elements_text(${JSON.stringify(pro.grupos)}::jsonb)))) THEN 'rubro'
+               WHEN x.zona IN (SELECT jsonb_array_elements_text(${JSON.stringify(pro.zonas)}::jsonb))
+                AND x.grupo IN (SELECT jsonb_array_elements_text(${JSON.stringify(pro.grupos)}::jsonb)) THEN 'grupo'
+          END AS alcance
+        FROM pedidos x
+        WHERE x.estado IN ('recibido', 'buscando') AND x.pro_id IS NULL
+      ) t WHERE alcance IS NOT NULL
+      ORDER BY (alcance = 'invitado') DESC, (alcance = 'rubro') DESC, creado DESC LIMIT 100`;
     let lista = rows.filter((x: any) => !x.ofertado);
     const met = await metricasPros(db);
     if (!met[pro.id]?.destacado) {
       // Los destacados ven los pedidos nuevos unos minutos antes, solo si alguno cubre ese rubro y zona.
       const dest = Object.values(met).filter((m: any) => m.destacado) as any[];
       const limite = Date.now() - DEST.ventajaMin * 60000;
-      lista = lista.filter((x: any) => new Date(x.creado).getTime() <= limite || !dest.some((m) =>
+      lista = lista.filter((x: any) => x.alcance === "invitado" || new Date(x.creado).getTime() <= limite || !dest.some((m) =>
         (m.zonas ?? []).includes(x.zona) && ((m.rubros ?? []).includes(x.rubro) || (String(x.rubro ?? "").startsWith("Otro") && (m.grupos ?? []).includes(x.grupo)))));
     }
     return json(lista.map(pedidoParaPro));
