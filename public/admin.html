@@ -38,14 +38,19 @@ input,select,textarea{min-height:40px;padding:6px 10px;border:2px solid var(--li
 .cv h3{font:800 15px Montserrat,sans-serif;margin:12px 0 6px}.th{display:grid;gap:6px}.th .b{margin:0;padding:8px 12px;border-radius:10px;font-size:15px;background:light-dark(#F3F6FB,#101c33)}
 .th .b small{display:block;font-size:12px;font-weight:700;opacity:.75}.th .b.cli{border-left:4px solid #0A1A45}.th .b.pro{border-left:4px solid #4A5677}.th .b.adm{border-left:4px solid #FF7A00}.th .b.sis{font-style:italic}
 .rp{display:grid;gap:6px;margin-top:6px}.rp textarea{width:100%}
-.btn.del{background:transparent;color:#b42318;border:2px solid #b42318;margin-top:6px}
+.btn.del{background:transparent;color:light-dark(#b42318,#ff9b8f);border:2px solid light-dark(#b42318,#ff9b8f);margin-top:6px}
 .pwv{position:relative;display:block}.pwv input{width:100%;padding-right:96px}.ojo{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:36px;min-width:80px;border-radius:8px;border:1px solid #D9E0EC;background:#F3F6FB;color:#0A1A45;font:700 14px "Open Sans",sans-serif;cursor:pointer}
 .sub{font:800 18px Montserrat,sans-serif;margin:18px 0 8px}
 .mod{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .side{display:grid;gap:8px;align-content:start}
-.msg{color:#b42318;font-weight:600}
-.ok{color:#0f6a2e;font-weight:600}
+.msg{color:light-dark(#b42318,#ff9b8f);font-weight:600}
+.ok{color:light-dark(#0f6a2e,#86dca2);font-weight:600}
 .tag{display:inline-block;padding:1px 8px;border-radius:10px;background:#fff1e3;color:#8a3a00;font-size:12px;font-weight:700}
+.bus{flex:1 1 220px;max-width:340px}
+main{padding-bottom:110px}
+.nov{position:fixed;left:12px;right:12px;bottom:70px;z-index:9;max-width:560px;margin:auto;background:#FF7A00;color:#0A1A45;font-weight:700;padding:10px 14px;border-radius:12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.nov button{margin-left:auto;background:#0A1A45;color:#fff;border:0;border-radius:8px;min-height:40px;padding:0 16px;font-weight:700;cursor:pointer}
+.elim{display:grid;gap:6px;margin-top:6px}.elim .btn.del{margin:0}
 </style>
 </head>
 <body>
@@ -66,7 +71,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const money=n=>n==null?"A cotizar":"$"+Math.round(n).toLocaleString("es-AR");
 const app=document.getElementById("app");
 let key="";try{key=sessionStorage.getItem("cs-admin")||""}catch(_){}
-let cobros={retenidos:[],a_liquidar:[],liquidados:[],reembolsados:[],activo:false},pedidos=[],pros=[],fotos=[],resenas=[],filtro="",orden="atencion",tab="pedidos";
+let cobros={retenidos:[],a_liquidar:[],liquidados:[],reembolsados:[],activo:false},pedidos=[],pros=[],fotos=[],resenas=[],filtro="",orden="desc",busca="",hora=null,tab="pedidos";
 async function api(path,opt={}){
   const r=await fetch(path,{...opt,headers:{"x-admin-key":key,"content-type":"application/json",...(opt.headers||{})}});
   const d=await r.json().catch(()=>({}));
@@ -74,7 +79,7 @@ async function api(path,opt={}){
   return d;
 }
 async function cargar(){
-  try{[pedidos,pros,fotos,resenas,cobros]=await Promise.all([api("/api/admin/pedidos"),api("/api/admin/profesionales"),api("/api/admin/fotos"),api("/api/admin/resenas"),api("/api/admin/cobros")]);document.getElementById("out").hidden=false;mostrar()}
+  try{[pedidos,pros,fotos,resenas,cobros]=await Promise.all([api("/api/admin/pedidos"),api("/api/admin/profesionales"),api("/api/admin/fotos"),api("/api/admin/resenas"),api("/api/admin/cobros")]);document.getElementById("out").hidden=false;hora=new Date();quitarNov();mostrar();programar()}
   catch(e){if(e.status===401||e.status===503){try{sessionStorage.removeItem("cs-admin")}catch(_){}key="";loginView(e.message)}else app.innerHTML=`<p class="msg">${esc(e.message)}</p>`}
 }
 function loginView(err){
@@ -84,25 +89,80 @@ function loginView(err){
 function bindLogin(){
   document.getElementById("login").addEventListener("submit",e=>{e.preventDefault();key=document.getElementById("pw").value;try{sessionStorage.setItem("cs-admin",key)}catch(_){}cargar()});
 }
+const plano=t=>String(t??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function coincide(p){
+  const q=plano(busca).replace(/n\.?\s*[º°]\s*/g,"").trim();if(!q)return true;
+  if(/^\d+$/.test(q))return String(p.num).includes(q)||(q.length>=6&&String(p.cliente_tel||"").replace(/\D/g,"").includes(q));
+  return plano([p.servicio,p.rubro,p.zona,p.texto,p.cliente_nombre,p.cliente_email,p.pro_nombre].join(" ")).includes(q);
+}
 function lista(){
   const nat=pedidos.filter(p=>alertas(p).length).length;
+  app.innerHTML=tabs()+`<div class="bar"><input class="bus" id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Buscar pedido" placeholder="Buscar por N.º, cliente o servicio" value="${esc(busca)}"><select id="o" aria-label="Ordenar pedidos">${[["desc","N.º de pedido: mayor a menor"],["asc","N.º de pedido: menor a mayor"],["atencion","Primero los que necesitan atención"],["act","Última actividad"],["pmax","Precio: mayor a menor"],["pmin","Precio: menor a mayor"]].map(([k,t])=>`<option value="${k}" ${k===orden?"selected":""}>${t}</option>`).join("")}</select><select id="f" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option value="atencion" ${filtro==="atencion"?"selected":""}>⚠ Necesitan atención (${nat})</option>${Object.entries(EST).map(([k,v])=>`<option value="${k}" ${k===filtro?"selected":""}>${v}</option>`).join("")}</select><button class="btn" id="re" type="button">Actualizar</button><span id="cta"></span></div>
+  <div class="list" id="ls"></div>`;
+  bindTabs();
+  document.getElementById("q").addEventListener("input",e=>{busca=e.target.value;pintarLista()});
+  document.getElementById("f").addEventListener("change",e=>{filtro=e.target.value;pintarLista()});
+  document.getElementById("o").addEventListener("change",e=>{orden=e.target.value;pintarLista()});
+  document.getElementById("re").addEventListener("click",actualizar);
+  pintarLista();
+}
+function pintarLista(){
   const val=p=>p.precio_final??p.precio??(p.estimacion?p.estimacion.min:null);
   const act=p=>Math.max(new Date(p.actualizado||p.creado),p.ult_msg?new Date(p.ult_msg):0);
   const ORD={atencion:(a,b)=>(alertas(b).length?1:0)-(alertas(a).length?1:0)||b.num-a.num,desc:(a,b)=>b.num-a.num,asc:(a,b)=>a.num-b.num,
     pmax:(a,b)=>(val(b)??-1)-(val(a)??-1),pmin:(a,b)=>(val(a)??Infinity)-(val(b)??Infinity),act:(a,b)=>act(b)-act(a)};
-  const vis=pedidos.filter(p=>!filtro||(filtro==="atencion"?alertas(p).length:p.estado===filtro)).sort(ORD[orden]||ORD.atencion);
-  app.innerHTML=tabs()+`<div class="bar"><select id="f" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option value="atencion" ${filtro==="atencion"?"selected":""}>⚠ Necesitan atención (${nat})</option>${Object.entries(EST).map(([k,v])=>`<option value="${k}" ${k===filtro?"selected":""}>${v}</option>`).join("")}</select><select id="o" aria-label="Ordenar pedidos">${[["atencion","Primero los que necesitan atención"],["desc","N.º de pedido: mayor a menor"],["asc","N.º de pedido: menor a mayor"],["pmax","Precio: mayor a menor"],["pmin","Precio: menor a mayor"],["act","Última actividad"]].map(([k,t])=>`<option value="${k}" ${k===orden?"selected":""}>${t}</option>`).join("")}</select><button class="btn" id="re" type="button">Actualizar</button><span>${vis.length} de ${pedidos.length} pedidos</span></div>
-  <div class="list">${vis.length?vis.map(card).join(""):`<p>No hay pedidos todavía.</p>`}</div>`;
-  bindTabs();
-  document.getElementById("f").addEventListener("change",e=>{filtro=e.target.value;lista()});
-  document.getElementById("o").addEventListener("change",e=>{orden=e.target.value;lista()});
-  app.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",async()=>{
-    if(!b.dataset.ok){b.dataset.ok="1";b.textContent="¿Seguro? Se borra todo: chats, fotos y reseña. Tocá de nuevo";return}
-    b.disabled=true;try{await api("/api/admin/pedidos/"+b.dataset.del,{method:"DELETE"});pedidos=pedidos.filter(p=>String(p.num)!==b.dataset.del);lista()}catch(e){b.disabled=false;b.textContent=e.message}}));
-  document.getElementById("re").addEventListener("click",cargar);
-  app.querySelectorAll("form.side").forEach(f=>f.addEventListener("submit",guardar));
-  app.querySelectorAll("details.conv").forEach(d=>d.addEventListener("toggle",()=>{if(d.open)conv(d)}));
+  // Al buscar se mira en todos los estados, para que un filtro olvidado no esconda el pedido.
+  const vis=pedidos.filter(p=>busca.trim()?coincide(p):!filtro||(filtro==="atencion"?alertas(p).length:p.estado===filtro)).sort(ORD[orden]||ORD.desc);
+  const ls=document.getElementById("ls");
+  document.getElementById("cta").textContent=`${vis.length} de ${pedidos.length} pedidos${hora?` · actualizado ${hora.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})}`:""}`;
+  ls.innerHTML=vis.length?vis.map(card).join(""):`<p>${busca.trim()?`No hay ningún pedido que coincida con “${esc(busca.trim())}”.`:pedidos.length?"No hay pedidos en este estado.":"No hay pedidos todavía."}</p>`;
+  ls.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>eliminar(b)));
+  ls.querySelectorAll("form.side").forEach(f=>f.addEventListener("submit",guardar));
+  ls.querySelectorAll("details.conv").forEach(d=>d.addEventListener("toggle",()=>{if(d.open)conv(d)}));
 }
+const conPlata=p=>p.pago==="aprobado"&&!p.liquidado_en;
+async function eliminar(b){
+  const num=b.dataset.del,p=pedidos.find(x=>String(x.num)===num),box=b.closest(".elim"),plata=p&&conPlata(p);
+  if(!b.dataset.ok){b.dataset.ok="1";
+    if(plata){box.insertAdjacentHTML("afterbegin",`<p class="alerta">⚠ Este pedido tiene ${money(p.monto_pagado)} cobrados sin liquidar. Si lo eliminás, desaparece de Cobros y se pierde el registro; el dinero no se devuelve ni se transfiere. Para eliminarlo igual, escribí ${esc(num)}:</p><input inputmode="numeric" autocomplete="off" aria-label="Escribí el número de pedido para confirmar">`);b.textContent="Eliminar definitivamente";box.querySelector("input").focus()}
+    else b.textContent=`¿Eliminar el ${num}? Se borran chats, fotos y reseña. Tocá de nuevo`;
+    return}
+  const i=box.querySelector("input");if(i&&i.value.trim()!==num){i.focus();b.textContent=`Escribí ${num} para confirmar`;return}
+  b.disabled=true;
+  try{await api("/api/admin/pedidos/"+num+(plata?"?forzar=1":""),{method:"DELETE"});quitarPedido(num);lista()}
+  catch(e){if(e.status===404){quitarPedido(num);lista();return}b.disabled=false;b.textContent=e.message}
+}
+function quitarPedido(num){
+  const no=x=>String(x.num)!==String(num);pedidos=pedidos.filter(no);resenas=resenas.filter(no);
+  ["retenidos","a_liquidar","liquidados","reembolsados"].forEach(k=>cobros[k]=cobros[k].filter(no));
+}
+/* ---------- Actualización automática: una consulta por minuto y solo con el panel a la vista ---------- */
+const CADA=60000;let reloj=null,ultima=0,mirando=false;
+const firma=l=>JSON.stringify(l.map(p=>[p.num,p.estado,p.actualizado,p.n_ofertas,p.ult_msg,p.n_sop,p.sop_pend,p.pago,p.liberado_en,p.liquidado_en,p.reclamo_en,p.reembolso]));
+function programar(){clearTimeout(reloj);ultima=Date.now();if(document.visibilityState==="visible")reloj=setTimeout(revisar,CADA)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible"){clearTimeout(reloj);return}if(key&&hora)Date.now()-ultima>15000?revisar():programar()});
+// No se redibuja la pantalla si hay algo a medio escribir, un chat abierto o una confirmación pendiente.
+const ocupado=()=>{const a=document.activeElement;return !!(a&&a.closest(".p")&&a.matches("textarea,select,input"))||!!app.querySelector("details.conv[open],[data-ok]")
+  ||[...app.querySelectorAll("textarea,.p input:not([type=checkbox]):not([readonly])")].some(x=>x.value!==x.defaultValue)||[...app.querySelectorAll("form.side select")].some(x=>![...x.options].some(o=>o.selected&&o.defaultSelected))};
+function quitarNov(){const n=document.getElementById("nov");if(n)n.remove()}
+function novedad(txt){quitarNov();const n=document.createElement("div");n.id="nov";n.className="nov";n.setAttribute("role","status");n.innerHTML=`<span>${esc(txt)}</span><button type="button">Ver</button>`;
+  n.querySelector("button").addEventListener("click",()=>{n.remove();tab="pedidos";filtro="";busca="";orden="desc";lista();window.scrollTo({top:0})});document.body.appendChild(n)}
+function redibujar(){const y=window.scrollY,q=document.activeElement&&document.activeElement.id==="q"?document.activeElement.selectionStart:null;mostrar();window.scrollTo(0,y);if(q!=null){const i=document.getElementById("q");i.focus({preventScroll:true});i.setSelectionRange(q,q)}}
+async function revisar(){
+  if(!key||!hora||mirando)return;mirando=true;
+  try{
+    const l=await api("/api/admin/pedidos"),antes=new Set(pedidos.map(p=>String(p.num))),cambio=firma(l)!==firma(pedidos);
+    if(cambio){const c=await api("/api/admin/cobros");if(!key)return;cobros=c;pedidos=l}
+    hora=new Date();
+    if(cambio){
+      const nue=l.filter(p=>!antes.has(String(p.num))).map(p=>p.num).sort((a,b)=>b-a),libre=!ocupado()&&(tab==="pedidos"||tab==="cobros");
+      if(libre)redibujar();
+      if(nue.length)novedad(nue.length===1?`Entró un pedido nuevo: N.º ${nue[0]}`:`Entraron ${nue.length} pedidos nuevos: ${nue.slice(0,4).join(", ")}`);
+      else if(!libre)novedad("Hay cambios en los pedidos");
+    }else{const c=document.getElementById("cta");if(c)c.textContent=c.textContent.replace(/actualizado .*/,"actualizado "+hora.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}))}
+  }catch(_){}finally{mirando=false;programar()}
+}
+async function actualizar(e){const b=e.currentTarget;b.disabled=true;b.textContent="Actualizando…";await cargar();if(b.isConnected){b.disabled=false;b.textContent="Actualizar"}}
 async function conv(d){
   const cv=d.querySelector(".cv"),num=d.dataset.num;
   let x;try{x=await api("/api/admin/pedidos/"+num)}catch(e){cv.textContent=e.message;return}
@@ -127,20 +187,21 @@ function listaCobros(){
     ${x.reclamo_en?`<p class="alerta">⚠ El cliente hizo un reclamo el ${fch(x.reclamo_en)}: el pago no se libera solo</p>`:""}
     ${x.libera_auto&&!x.liberado_en?`<div class="meta">Se libera solo el ${fch(x.libera_auto)} si no hay reclamo.</div>`:""}
     ${x.liberado_en?`<div class="meta">Liberado el ${fch(x.liberado_en)} (${x.liberado_por==="cliente"?"lo confirmó el cliente":x.liberado_por==="automatico"?"automático a las 72 h":"por Central"}) · comisión ${String(x.comision_pct).replace(".",",")}%</div>
-      <p><b>Transferir ${money(x.a_pagar_pro)}</b> a ${x.cobro_alias?`<b>${esc(x.cobro_alias)}</b>${x.cobro_titular?` (${esc(x.cobro_titular)})`:""}`:'<span style="color:#b42318">el profesional todavía no cargó su alias o CBU</span>'}</p>`:""}
+      <p><b>Transferir ${money(x.a_pagar_pro)}</b> a ${x.cobro_alias?`<b>${esc(x.cobro_alias)}</b>${x.cobro_titular?` (${esc(x.cobro_titular)})`:""}`:'<span style="color:light-dark(#b42318,#ff9b8f)">el profesional todavía no cargó su alias o CBU</span>'}</p>`:""}
     ${x.liquidado_en?`<div class="meta">Liquidado el ${fch(x.liquidado_en)}${x.liquidacion_ref?` · ${esc(x.liquidacion_ref)}`:""}</div>`:""}
     ${x.reembolso?`<div class="meta">Devuelto al cliente: ${money(x.reembolso)}</div>`:""}
-    <div class="bar" style="margin-top:6px">${acc}</div><p class="ok" data-c="${esc(x.num)}"></p></div></article>`;
+    <div class="bar" style="margin-top:6px">${acc}<button class="btn alt" type="button" data-ver="${esc(x.num)}">Ver pedido</button></div><p class="ok" data-c="${esc(x.num)}"></p></div></article>`;
   app.innerHTML=tabs()+`${cobros.activo?"":`<p class="alerta">El cobro con Mercado Pago no está activado: falta cargar la variable MP_ACCESS_TOKEN en Netlify.</p>`}
   <div class="bar"><button class="btn" id="re" type="button">Actualizar</button><span>Retenido: <b>${money(suma(R,"monto_pagado"))}</b> · A transferir a profesionales: <b>${money(suma(L,"a_pagar_pro"))}</b></span></div>
   <h2 class="sub">A liquidar (${L.length})</h2><div class="list">${L.map(x=>fila(x,`<input data-ref="${esc(x.num)}" placeholder="N.º de operación (opcional)" maxlength="120"><button class="btn" type="button" data-liq="${esc(x.num)}">Ya le transferí</button>`)).join("")||'<p class="meta">No hay pagos para transferir.</p>'}</div>
   <h2 class="sub">Pagos retenidos (${R.length})</h2><div class="list">${R.map(x=>fila(x,`<button class="btn alt" type="button" data-lib="${esc(x.num)}">Liberar ahora</button><input data-mto="${esc(x.num)}" inputmode="numeric" placeholder="Monto a devolver (vacío = todo)"><button class="btn del" type="button" data-dev="${esc(x.num)}">Devolver al cliente</button>`)).join("")||'<p class="meta">No hay pagos retenidos.</p>'}</div>
   <h2 class="sub">Liquidados</h2><div class="list">${Q.map(x=>fila(x,"")).join("")||'<p class="meta">Todavía no hay.</p>'}</div>
   <h2 class="sub">Devueltos</h2><div class="list">${D.map(x=>fila(x,"")).join("")||'<p class="meta">Ninguno.</p>'}</div>`;
-  bindTabs();document.getElementById("re").addEventListener("click",cargar);
+  bindTabs();document.getElementById("re").addEventListener("click",actualizar);
   const act=async(b,num,body,conf)=>{if(conf&&!b.dataset.ok){b.dataset.ok="1";b.textContent=conf;return}
     b.disabled=true;const st=app.querySelector(`[data-c="${num}"]`);st.textContent="Procesando…";
-    try{await api("/api/admin/cobros/"+num,{method:"POST",body:JSON.stringify(body)});cobros=await api("/api/admin/cobros");listaCobros()}catch(e){b.disabled=false;st.textContent=e.message}};
+    try{await api("/api/admin/cobros/"+num,{method:"POST",body:JSON.stringify(body)});[cobros,pedidos]=await Promise.all([api("/api/admin/cobros"),api("/api/admin/pedidos")]);listaCobros()}catch(e){b.disabled=false;st.textContent=e.message}};
+  app.querySelectorAll("[data-ver]").forEach(b=>b.addEventListener("click",()=>{tab="pedidos";busca=b.dataset.ver;lista();window.scrollTo({top:0})}));
   app.querySelectorAll("[data-liq]").forEach(b=>b.addEventListener("click",()=>act(b,b.dataset.liq,{accion:"liquidar",ref:app.querySelector(`[data-ref="${b.dataset.liq}"]`).value})));
   app.querySelectorAll("[data-lib]").forEach(b=>b.addEventListener("click",()=>act(b,b.dataset.lib,{accion:"liberar"},"¿Seguro? Tocá de nuevo para liberar")));
   app.querySelectorAll("[data-dev]").forEach(b=>b.addEventListener("click",()=>{const v=Number(String(app.querySelector(`[data-mto="${b.dataset.dev}"]`).value).replace(/\D/g,""))||undefined;
@@ -153,10 +214,10 @@ function listaMod(){
   <h2 style="font:800 18px Montserrat,sans-serif">Fotos</h2><div class="mod">${fotos.length?fotos.map(f=>`<figure class="p" style="display:block"><div class="adj"><a href="#" data-img="${f.id}" style="width:180px;height:180px"></a></div>
     <figcaption><b>${esc(f.nombre)}</b> · ${f.tipo==="perfil"?"Foto de perfil":"Trabajo"} <span class="tag">${FE[f.estado]}</span>
     <div class="bar" style="margin:8px 0 0"><button class="btn" data-f="${f.id}" data-e="aprobada" type="button" ${f.estado==="aprobada"?"disabled":""}>Publicar</button><button class="btn alt" data-f="${f.id}" data-e="rechazada" type="button" ${f.estado==="rechazada"?"disabled":""}>Rechazar</button></div></figcaption></figure>`).join(""):`<p>No hay fotos.</p>`}</div>
-  <h2 style="font:800 18px Montserrat,sans-serif;margin-top:20px">Reseñas</h2><div class="list">${resenas.length?resenas.map(r=>`<article class="p"><div><h2>${"★".repeat(r.estrellas)}${"☆".repeat(5-r.estrellas)} · ${esc(r.nombre)}</h2><div class="meta">Pedido N.º ${esc(r.num)} · ${new Date(r.creado).toLocaleDateString("es-AR")}${r.oculta?' · <b style="color:#b42318">Oculta</b>':""}</div><p>${esc(r.texto||"(sin comentario)")}</p></div>
+  <h2 style="font:800 18px Montserrat,sans-serif;margin-top:20px">Reseñas</h2><div class="list">${resenas.length?resenas.map(r=>`<article class="p"><div><h2>${"★".repeat(r.estrellas)}${"☆".repeat(5-r.estrellas)} · ${esc(r.nombre)}</h2><div class="meta">Pedido N.º ${esc(r.num)} · ${new Date(r.creado).toLocaleDateString("es-AR")}${r.oculta?' · <b style="color:light-dark(#b42318,#ff9b8f)">Oculta</b>':""}</div><p>${esc(r.texto||"(sin comentario)")}</p></div>
     <div class="side"><button class="btn alt" data-r="${r.id}" data-o="${r.oculta?"":"1"}" type="button">${r.oculta?"Volver a mostrar":"Ocultar"}</button></div></article>`).join(""):`<p>Todavía no hay reseñas.</p>`}</div>
   <p class="meta" style="margin-top:12px">Ocultá una reseña solo si tiene datos personales, insultos o no corresponde al trabajo: las calificaciones honestas, aunque sean malas, ayudan a los clientes.</p>`;
-  bindTabs();document.getElementById("re").addEventListener("click",cargar);
+  bindTabs();document.getElementById("re").addEventListener("click",actualizar);
   app.querySelectorAll("[data-img]").forEach(async a=>{try{const r=await fetch("/api/admin/fotos/"+a.dataset.img,{headers:{"x-admin-key":key}});if(!r.ok)return;const u=URL.createObjectURL(await r.blob());a.innerHTML=`<img src="${u}" alt="">`;a.href=u;a.target="_blank";a.rel="noopener"}catch(_){}});
   app.querySelectorAll("[data-f]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await api("/api/admin/fotos/"+b.dataset.f,{method:"PATCH",body:JSON.stringify({estado:b.dataset.e})});fotos=await api("/api/admin/fotos");listaMod()}catch(e){b.disabled=false;b.textContent=e.message}}));
   app.querySelectorAll("[data-r]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await api("/api/admin/resenas/"+b.dataset.r,{method:"PATCH",body:JSON.stringify({oculta:!!b.dataset.o})});resenas=await api("/api/admin/resenas");listaMod()}catch(e){b.disabled=false}}));
@@ -178,7 +239,7 @@ function listaPros(){
     <form class="vf" data-v="${p.id}"><b>Verificado:</b> ${[["dni","DNI"],["matricula","Matrícula"],["antecedentes","Antecedentes"],["domicilio","Domicilio"]].map(([k,t])=>`<label style="display:inline-flex;gap:4px;align-items:center;margin-right:10px;min-height:32px"><input type="checkbox" name="${k}" ${(p.verif||{})[k]?"checked":""}>${t}</label>`).join("")}<button class="btn alt" type="submit" style="min-height:32px;padding:0 10px">Guardar</button>${p.estado==="aprobado"?` · <a href="/profesional.html?c=${esc(p.codigo)}" target="_blank" rel="noopener">Ver ficha</a>`:""}</form>
     <p class="meta">${p.ofertas} respuesta(s) a pedidos${p.cambios?` · Actualizó sus datos el ${new Date(p.cambios).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})}`:""}</p></div>
     <div class="side"><button class="btn" data-pro="${p.id}" data-e="aprobado" type="button" ${p.estado==="aprobado"?"disabled":""}>Aprobar</button><button class="btn alt" data-pro="${p.id}" data-e="rechazado" type="button" ${p.estado==="rechazado"?"disabled":""}>Rechazar</button><span class="ok" role="status" data-s="${p.id}"></span></div></article>`).join(""):`<p>Todavía no se registró ningún profesional.</p>`}</div>`;
-  bindTabs();document.getElementById("re").addEventListener("click",cargar);
+  bindTabs();document.getElementById("re").addEventListener("click",actualizar);
   app.querySelectorAll("[data-gen]").forEach(b=>b.addEventListener("click",async()=>{const box=app.querySelector(`[data-rst="${b.dataset.gen}"]`);b.disabled=true;
     try{const r=await api("/api/admin/profesionales/"+b.dataset.gen,{method:"PATCH",body:JSON.stringify({reset:true})});pros=pros.map(x=>x.id===r.id?{...x,reset_pedido:null}:x);
       let tel=String(r.telefono||"").replace(/\D/g,"").replace(/^0/,"");if(tel&&!tel.startsWith("54"))tel="549"+tel.replace(/^15/,"");
@@ -220,7 +281,7 @@ function card(p){
   <p>${esc(p.texto)}</p>
   ${p.respuestas.length?`<ul>${p.respuestas.map(r=>`<li>${esc(r[0])} <b>${esc(r[1])}</b></li>`).join("")}</ul>`:""}
   <div class="price">${p.precio_final==null&&p.precio==null&&p.estimacion?`<small style="font-size:12px;font-weight:600;display:block">Web</small>${money(p.estimacion.min)} a ${money(p.estimacion.max)}`:money(p.precio_final??p.precio)}${p.visita?' <span class="tag">Visita</span>':""}</div>
-  <p class="meta">${p.n_ofertas?`${p.n_ofertas} respuesta(s) de profesionales`:"Sin respuestas de profesionales todavía"}${!p.n_pros&&!["terminado","cancelado"].includes(p.estado)?` · <b style="color:#b42318">No hay profesionales aprobados de ${esc(p.rubro||"este rubro")} en ${esc(p.zona||"esta zona")}</b>`:""}${p.pro_nombre?` · Elegido: <b>${esc(p.pro_nombre)}</b>`:""}</p>
+  <p class="meta">${p.n_ofertas?`${p.n_ofertas} respuesta(s) de profesionales`:"Sin respuestas de profesionales todavía"}${!p.n_pros&&!["terminado","cancelado"].includes(p.estado)?` · <b style="color:light-dark(#b42318,#ff9b8f)">No hay profesionales aprobados de ${esc(p.rubro||"este rubro")} en ${esc(p.zona||"esta zona")}</b>`:""}${p.pro_nombre?` · Elegido: <b>${esc(p.pro_nombre)}</b>`:""}</p>
   ${p.adjuntos.length?`<div class="adj">${p.adjuntos.map((a,i)=>`<a href="/api/adjuntos/${esc(p.token)}/${esc(a.fid)}" target="_blank" rel="noopener" aria-label="Abrir adjunto ${i+1}">${a.type.startsWith("video/")?`<video src="/api/adjuntos/${esc(p.token)}/${esc(a.fid)}" muted preload="metadata"></video>`:`<img src="/api/adjuntos/${esc(p.token)}/${esc(a.fid)}" alt="">`}</a>`).join("")}</div>`:""}
   <p class="meta"><a href="${esc(seg)}" target="_blank" rel="noopener">Ver como lo ve el cliente</a></p>
   <details class="conv" data-num="${esc(p.num)}"><summary>Conversaciones y mensajes${p.n_sop?` · ${p.n_sop} con Central`:""}${p.sop_pend?' <span class="tag" style="background:#b42318;color:#fff">Responder</span>':""}</summary><div class="cv">Cargando…</div></details>
@@ -229,16 +290,16 @@ function card(p){
     <label>Estado<select name="estado">${Object.entries(EST).map(([k,v])=>`<option value="${k}" ${k===p.estado?"selected":""}>${v}</option>`).join("")}</select></label>
     <label>Mensaje para el cliente<textarea name="nota" rows="3" maxlength="500">${esc(p.nota)}</textarea></label>
     <button class="btn" type="submit">Guardar</button><span class="ok" role="status"></span>
-    <button class="btn del" type="button" data-del="${esc(p.num)}">Eliminar pedido</button>
+    <div class="elim"><button class="btn del" type="button" data-del="${esc(p.num)}">Eliminar pedido ${esc(p.num)}</button></div>
   </form></article>`;
 }
 async function guardar(e){
   e.preventDefault();const f=e.target,st=f.querySelector("[role=status]");st.textContent="Guardando…";
   try{const p=await api("/api/admin/pedidos/"+f.dataset.num,{method:"PATCH",body:JSON.stringify({estado:f.elements.estado.value,nota:f.elements.nota.value})});
-    pedidos=pedidos.map(x=>x.num===p.num?p:x);st.textContent="Guardado"}
+    pedidos=pedidos.map(x=>x.num===p.num?{...x,...p}:x);[...f.elements.estado.options].forEach(o=>o.defaultSelected=o.selected);f.elements.nota.defaultValue=f.elements.nota.value;f.closest(".p").querySelector("h2 .tag").textContent=EST[p.estado]||p.estado;st.textContent="Guardado"}
   catch(err){st.textContent=err.message}
 }
-document.getElementById("out").addEventListener("click",()=>{try{sessionStorage.removeItem("cs-admin")}catch(_){}key="";document.getElementById("out").hidden=true;loginView()});
+document.getElementById("out").addEventListener("click",()=>{try{sessionStorage.removeItem("cs-admin")}catch(_){}key="";hora=null;clearTimeout(reloj);quitarNov();document.getElementById("out").hidden=true;loginView()});
 if(key)cargar();else bindLogin();
 }
 </script>

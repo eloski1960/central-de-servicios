@@ -179,8 +179,13 @@ export default async (req: Request, context: any) => {
     return json({ ofertas: ofs.map((o: any) => ({ ...o, mensajes: msgs.filter((m: any) => m.oferta_id === o.id) })), soporte: sop });
   }
   if (req.method === "DELETE" && Number.isInteger(id) && id > 0) {
-    const [p] = await db.sql`DELETE FROM pedidos WHERE id = ${id} RETURNING token`;
-    if (!p) return json({ error: "Pedido no encontrado" }, 404);
+    // Un pedido con dinero cobrado y sin liquidar solo se borra si el panel lo confirma expresamente.
+    const forzar = new URL(req.url).searchParams.get("forzar") === "1";
+    const [p] = await db.sql`DELETE FROM pedidos WHERE id = ${id} AND (${forzar} OR pago_estado IS DISTINCT FROM 'aprobado' OR liquidado_en IS NOT NULL) RETURNING token`;
+    if (!p) {
+      const [x] = await db.sql`SELECT id FROM pedidos WHERE id = ${id}`;
+      return x ? json({ error: "Este pedido tiene un pago sin liquidar. Actualizá el panel y probá de nuevo." }, 409) : json({ error: "Pedido no encontrado" }, 404);
+    }
     try {
       const st = getStore({ name: "adjuntos", consistency: "strong" });
       const { blobs } = await st.list({ prefix: p.token + "/" });

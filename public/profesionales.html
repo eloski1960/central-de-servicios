@@ -33,8 +33,8 @@ legend{font-weight:700;padding:0 6px}
 .chk label{display:inline-flex;align-items:center;gap:8px;font-weight:600;min-height:40px;padding:4px 12px;border:2px solid var(--line);border-radius:20px;cursor:pointer}
 .chk input{min-height:auto;width:18px;height:18px;accent-color:#0A1A45}
 .chk label:has(input:checked){border-color:#0A1A45;background:var(--tint)}
-.err{color:#b42318;font-weight:600}.err:empty{display:none}
-.ok{color:#0f6a2e;font-weight:600}
+.err{color:light-dark(#b42318,#ff9b8f);font-weight:600}.err:empty{display:none}
+.ok{color:light-dark(#0f6a2e,#86dca2);font-weight:600}
 .note{color:var(--soft);font-size:14px;margin:0}
 .list{display:grid;gap:14px}
 .ped h3{font:800 18px/1.25 "Montserrat",sans-serif;margin:0}
@@ -52,7 +52,8 @@ legend{font-weight:700;padding:0 6px}
 .pwv{position:relative;display:block}.pwv input{width:100%;padding-right:96px}.ojo{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:36px;min-width:80px;border-radius:8px;border:1px solid var(--line);background:var(--tint);color:inherit;font:700 14px "Open Sans",sans-serif;cursor:pointer}
 .acts{display:flex;flex-wrap:wrap;gap:8px}.acts.est{margin:10px 0 4px}
 .fil{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.chipf{min-height:40px;padding:0 14px;border-radius:20px;border:2px solid var(--line);background:var(--card);color:inherit;font:600 14px "Open Sans",sans-serif;cursor:pointer}.chipf[aria-pressed=true]{background:#0A1A45;border-color:#0A1A45;color:#fff}
-.pg{margin:8px 0;padding:10px 12px;border-radius:10px;font-size:15px;line-height:1.5}.pg.esp{background:light-dark(#fff1e3,#3d2511)}.pg.ok{background:light-dark(#e4f5e9,#143522)}.pg a{color:inherit;font-weight:700}
+.pg{margin:8px 0;padding:10px 12px;border-radius:10px;font-size:15px;line-height:1.5}.pg.esp{background:light-dark(#fff1e3,#3d2511)}.pg.ok{background:light-dark(#e4f5e9,#143522);color:light-dark(#0f4a22,#e3f8ea);font-weight:400}.pg.cta{background:#FF7A00;color:#0A1A45;font-weight:600;display:grid;gap:10px}.pg.cta .btn{background:#0A1A45;color:#fff;justify-self:start}
+main{padding-bottom:110px}.pg a{color:inherit;font-weight:700}
 .pm .adm{background:light-dark(#fff1e3,#3d2511);color:light-dark(#5a2b00,#ffe1c2);border-left:4px solid #FF7A00;align-self:stretch;max-width:100%}
 .tag.o{background:#fff1e0;color:#8a3a00}.acts .btn{flex:1 1 auto}
 .cnt{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:#FF7A00;color:#0A1A45;font-size:13px;font-weight:800}
@@ -159,7 +160,7 @@ function restablecer(tk){
     b.disabled=true;
     try{await api("/api/pro/restablecer",{method:"POST",body:JSON.stringify({token:tk,clave:f.elements.c1.value})});
       try{history.replaceState(null,"",location.pathname)}catch(_){}guardarTok("");acceso("ingresar","");
-      const n=document.querySelector("#f .err");if(n){n.style.color="#0f6a2e";n.textContent="Listo: tu contraseña nueva ya funciona. Ingresá con ella."}}
+      const n=document.querySelector("#f .err");if(n){n.style.color="light-dark(#0f6a2e,#86dca2)";n.textContent="Listo: tu contraseña nueva ya funciona. Ingresá con ella."}}
     catch(x){er.textContent=x.message;b.disabled=false}});
 }
 async function iniciar(){
@@ -215,12 +216,13 @@ function cobroPro(o,k){
   else if(c.pago!=="aprobado")h=`<p class="pg esp"><b>Esperando el pago del cliente.</b> Te avisamos apenas se acredite; recién ahí ven los datos de contacto y podés empezar.</p>`;
   else{
     const cl=c.cliente,tel=cl?String(cl.tel||"").replace(/\D/g,""):"";
-    h=`<div class="pg ok"><b>✓ El cliente pagó. Central de Servicios retiene el pago.</b>${cl?`<br>Cliente: <b>${esc(cl.nombre)}</b> · <a href="https://wa.me/549${tel}" target="_blank" rel="noopener">WhatsApp ${esc(cl.tel)}</a>`:""}
-      ${c.liquidado_en?`<br><b>Te transferimos $${Number(c.a_pagar).toLocaleString("es-AR")}</b> el ${fecha(c.liquidado_en)}.`
-        :c.liberado_en?`<br><b>Pago liberado:</b> te vamos a transferir $${Number(c.a_pagar).toLocaleString("es-AR")} (comisión ${String(c.comision_pct).replace(".",",")}%)${perfil.cobro_alias?` a ${esc(perfil.cobro_alias)}`:""}.`
+    const pesos=`$${Number(c.a_pagar).toLocaleString("es-AR")}`;
+    h=`<div class="pg ok"><b>✓ ${c.liquidado_en?`Te transferimos ${pesos}`:c.liberado_en?`Pago liberado: te vamos a transferir ${pesos}`:"El cliente pagó. Central de Servicios retiene el pago."}</b>
+      ${c.liquidado_en?`<br>El ${fecha(c.liquidado_en)}.`
+        :c.liberado_en?`<br>Ya está descontada la comisión del ${String(c.comision_pct).replace(".",",")}%.${perfil.cobro_alias?` Va a ${esc(perfil.cobro_alias)}.`:""}`
         :c.reclamo_en?`<br>El cliente hizo un reclamo: Central de Servicios lo revisa con ustedes.`
-        :c.libera_auto?`<br>Se libera cuando el cliente confirme, o solo el ${fecha(c.libera_auto)}.`:""}</div>
-      ${!perfil.cobro_alias&&!c.liquidado_en?`<p class="err">Cargá tu alias o CBU en "Mi perfil" para que podamos transferirte.</p>`:""}`;
+        :c.libera_auto?`<br>Se libera cuando el cliente confirme, o solo el ${fecha(c.libera_auto)}.`:""}
+      ${cl?`<br>Cliente: <b>${esc(cl.nombre)}</b> · <a href="https://wa.me/549${tel}" target="_blank" rel="noopener">WhatsApp ${esc(cl.tel)}</a>`:""}</div>`;
   }
   return h;
 }
@@ -359,7 +361,10 @@ async function vigilar(){
   if(yo===seq)timer=setTimeout(vigilar,30000);
 }
 function aviso(){return `Por seguridad, no compartas teléfonos, emails ni redes hasta que el cliente confirme y pague.`}
-function burbuja(m,cli){return m.autor==="sis"?`<p class="sis">${esc(m.texto)}</p>`:m.autor==="adm"?`<p class="adm"><small>Central de Servicios</small>${esc(m.texto)}</p>`:`<p class="${m.autor==="pro"?"yo":"el"}"><small>${m.autor==="pro"?"Vos":"Cliente"}</small>${esc(m.texto)}</p>`}
+// Los avisos los comparten cliente y profesional: acá se sacan las frases dirigidas solo al cliente.
+const paraPro=t=>String(t??"").replace(/ Si falta algo, avisale a Central de Servicios desde tu seguimiento\.$/,"").replace(/ Podés elegir a otro profesional\.$/,"");
+const pedirAlias=os=>perfil.cobro_alias||!os.some(o=>o.resultado==="elegido"&&o.cobro&&!o.cobro.liquidado_en&&o.cobro.pago!=="reembolsado")?"":`<div class="pg cta"><span>Falta tu alias o CBU. Cargalo para que podamos transferirte tus trabajos.</span><button class="btn" type="button" data-alias>Cargar mi alias</button></div>`;
+function burbuja(m,cli){return m.autor==="sis"?`<p class="sis">${esc(paraPro(m.texto))}</p>`:m.autor==="adm"?`<p class="adm"><small>Central de Servicios</small>${esc(m.texto)}</p>`:`<p class="${m.autor==="pro"?"yo":"el"}"><small>${m.autor==="pro"?"Vos":"Cliente"}</small>${esc(m.texto)}</p>`}
 function pintar(fz){
   const c=document.getElementById("cont");if(!c||!cache)return;
   app.querySelectorAll(".tab").forEach(b=>{b.setAttribute("aria-selected",b.dataset.v===vista);const n=b.dataset.v==="disponibles"?cache.ps.length:0;b.innerHTML=({disponibles:"Pedidos disponibles",mias:"Mis respuestas",perfil:"Mi perfil"}[b.dataset.v])+(n?`<span class="cnt">${n}</span>`:"")});
@@ -394,7 +399,7 @@ function pintar(fz){
     const grupo=o=>{const k=clave(o);return k==="pendiente"?"esperando":k==="asignado"||k==="en_curso"?"activos":k==="terminado"?"terminados":"cerrados"};
     const FIL=[["todos","Todos"],["esperando","Esperando al cliente"],["activos","Asignados y en curso"],["terminados","Terminados"],["cerrados","No concretados"]];
     const todos=cache.os,os=filtroMias==="todos"?todos:todos.filter(o=>grupo(o)===filtroMias);
-    c.innerHTML=`<div class="fil" role="group" aria-label="Filtrar mis respuestas">${FIL.map(([k,t])=>{const n=k==="todos"?todos.length:todos.filter(o=>grupo(o)===k).length;return `<button type="button" class="chipf" data-f="${k}" aria-pressed="${filtroMias===k}">${t} <b>${n}</b></button>`}).join("")}</div>`+
+    c.innerHTML=pedirAlias(todos)+`<div class="fil" role="group" aria-label="Filtrar mis respuestas">${FIL.map(([k,t])=>{const n=k==="todos"?todos.length:todos.filter(o=>grupo(o)===k).length;return `<button type="button" class="chipf" data-f="${k}" aria-pressed="${filtroMias===k}">${t} <b>${n}</b></button>`}).join("")}</div>`+
     (os.length?os.map(o=>{const k=clave(o),cerr=["otro","cancelado","retirada","terminado"].includes(k);return `<article class="card ped">${resumen(o.pedido)}
       <div><span class="tag ${ET[k][0]}">${ET[k][1]}</span> <span class="price">${o.monto==null?"Sin valor todavía":(o.resultado==="elegido"?"Valor acordado: ":"Tu valor: ")+money(o.monto)}</span></div>
       ${cobroPro(o,k)}
@@ -403,6 +408,7 @@ function pintar(fz){
       <div class="pm">${o.mensajes.map(m=>burbuja(m)).join("")}</div>
       ${o.resultado==="pendiente"?`<form class="pf vm" data-id="${o.oferta_id}"><input data-k="v${o.oferta_id}" name="v" inputmode="numeric" aria-label="${o.monto==null?"Tu valor":"Nuevo valor"}" placeholder="${o.monto==null?"Pasale tu valor en pesos":"Cambiar mi valor (en pesos)"}" value="${esc(borr["v"+o.oferta_id]||"")}"><button class="btn ghost" type="submit">${o.monto==null?"Pasar valor":"Cambiar valor"}</button></form>`:""}
       ${cerr?"":`<form class="pf ms" data-id="${o.oferta_id}" style="margin-top:8px"><input data-k="c${o.oferta_id}" name="t" maxlength="600" aria-label="Mensaje para el cliente" placeholder="Escribile al cliente" value="${esc(borr["c"+o.oferta_id]||"")}"><button class="btn" type="submit">Enviar</button></form>`}<p class="err" data-e="${o.oferta_id}" role="alert"></p></article>`}).join(""):`<div class="card empty">${todos.length?"No hay trabajos en este estado.":"Todavía no respondiste ningún pedido."}</div>`);
+    c.querySelectorAll("[data-alias]").forEach(b=>b.addEventListener("click",()=>{vista="perfil";pend=true;pintar(true);const i=c.querySelector("[name=cobro_alias]");if(i){i.scrollIntoView({block:"center"});i.focus({preventScroll:true})}}));
     c.querySelectorAll(".chipf").forEach(b=>b.addEventListener("click",()=>{filtroMias=b.dataset.f;pend=true;pintar(true)}));
     c.querySelectorAll(".acts.est button").forEach(b=>b.addEventListener("click",async()=>{const id=+b.parentElement.dataset.id,er=c.querySelector(`.err[data-e="${id}"]`),a=b.dataset.a;er.textContent="";
       const conf={terminar:"¿Seguro? Tocá de nuevo para marcarlo terminado",desistir:"¿Seguro? El cliente va a poder elegir a otro. Tocá de nuevo"};
